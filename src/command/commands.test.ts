@@ -385,7 +385,7 @@ describe("Commands", () => {
 
     expect(res.type).toBe("paginatedText");
     expect(res.name).toBe("streaks");
-    expect(res.header).toContain("Streaks");
+    expect(res.header).toContain("Submission Streaks");
 
     await res.fetchPage(1, lb());
     expect(services.ChannelsService.getUsersSimplified).toHaveBeenCalledWith(
@@ -418,7 +418,9 @@ describe("Commands", () => {
     expect(res.text).toContain("🔵 All - <b>120 / 200</b>");
     expect(res.text).toContain("🔷 Cumulative - <b>320.5</b>");
     expect(res.text).toContain("📈 Last 90 days - <b>42</b>");
-    expect(res.text).toContain("🔥 Streak - <b>12d</b> (best: <b>34d</b>)");
+    expect(res.text).toContain(
+      "🔥 Submission streak - <b>12d</b> (best: <b>34d</b>)",
+    );
     expect(res.text).toContain("📅 Active (30d) - <b>24 / 30 days</b>");
     expect(res.buttons?.inline_keyboard).toEqual([
       [
@@ -442,7 +444,9 @@ describe("Commands", () => {
     })) as TextResponse;
     expect(res.text).toContain("bob");
     expect(res.text).toContain("📈 Last 90 days - <b>0</b>");
-    expect(res.text).toContain("🔥 Streak - <b>0d</b> (best: <b>0d</b>)");
+    expect(res.text).toContain(
+      "🔥 Submission streak - <b>0d</b> (best: <b>0d</b>)",
+    );
     expect(res.text).toContain("📅 Active (30d) - <b>0 / 30 days</b>");
   });
 

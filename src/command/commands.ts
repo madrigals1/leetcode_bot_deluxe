@@ -349,12 +349,12 @@ export default class Commands {
 
   @command({
     name: "streaks",
-    description: "🔥 Show current streak leaderboard",
+    description: "🔥 Show submission streak leaderboard",
   })
   static streaks() {
     return paginatedText({
       name: "streaks",
-      header: "Streaks  🔥",
+      header: "Submission Streaks  🔥",
       fetchPage: (page, ctx) =>
         ChannelsService.getUsersSimplified(
           ctx.chatId,
@@ -390,7 +390,7 @@ export default class Commands {
         `🔵 All - <b>${getDifficultyCount(solved, "All")} / ${getDifficultyCount(total, "All")}</b>\n` +
         `🔷 Cumulative - <b>${user.solved_cml}</b>\n` +
         `📈 Last 90 days - <b>${user.solved_last_90_days ?? 0}</b>\n` +
-        `🔥 Streak - <b>${user.current_streak ?? 0}d</b> (best: <b>${user.longest_streak ?? 0}d</b>)\n` +
+        `🔥 Submission streak - <b>${user.current_streak ?? 0}d</b> (best: <b>${user.longest_streak ?? 0}d</b>)\n` +
         `📅 Active (30d) - <b>${user.active_days_last_30 ?? 0} / 30 days</b>\n\n` +
         `🕐 Last refreshed: <b>${humanizeTimestamp(user.updated_at)}</b>`;
 
