@@ -181,4 +181,74 @@ describe("ApiService", () => {
       BackendNotAvailableError,
     );
   });
+
+  it("refreshes the access token and retries once on 401", async () => {
+    let refreshCount = 0;
+    const calls: RecordedCall[] = [];
+
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(async (url: string, init?: RequestInit) => {
+        calls.push({ url, init });
+        if (url.endsWith("/api/token/refresh/")) {
+          refreshCount += 1;
+          return jsonResponse(200, { access: `access-${refreshCount}` });
+        }
+
+        const auth = (init?.headers as Record<string, string>)?.Authorization;
+        if (auth === "Bearer access-1") {
+          return jsonResponse(401, { detail: "Token expired" });
+        }
+
+        return jsonResponse(200, { ok: true });
+      }),
+    );
+
+    const data = await ApiService.fetch<{ ok: boolean }>("/api/data");
+    expect(data).toEqual({ ok: true });
+    expect(refreshCount).toBe(2);
+    expect(calls.filter((c) => !isRefresh(c))).toHaveLength(2);
+  });
+
+  it("deduplicates refresh across concurrent 401 responses", async () => {
+    let refreshCount = 0;
+
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(async (url: string, init?: RequestInit) => {
+        if (url.endsWith("/api/token/refresh/")) {
+          refreshCount += 1;
+          return jsonResponse(200, { access: `access-${refreshCount}` });
+        }
+
+        const auth = (init?.headers as Record<string, string>)?.Authorization;
+        if (auth === "Bearer access-1") {
+          return jsonResponse(401, { detail: "Token expired" });
+        }
+
+        return jsonResponse(200, { ok: true });
+      }),
+    );
+
+    const results = await Promise.all([
+      ApiService.fetch<{ ok: boolean }>("/a"),
+      ApiService.fetch<{ ok: boolean }>("/b"),
+    ]);
+
+    expect(results).toEqual([{ ok: true }, { ok: true }]);
+    expect(refreshCount).toBe(2);
+  });
+
+  it("surfaces the 401 error if the retry also fails with 401", async () => {
+    const { calls } = mockBackendFetch(() =>
+      jsonResponse(401, { detail: "Unauthorized" }),
+    );
+
+    await expect(ApiService.fetch("/x")).rejects.toMatchObject({
+      status: 401,
+      message: "❗ Unauthorized",
+    });
+    expect(calls.filter(isRefresh)).toHaveLength(2);
+    expect(calls.filter((c) => !isRefresh(c))).toHaveLength(2);
+  });
 });

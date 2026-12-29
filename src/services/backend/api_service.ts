@@ -99,16 +99,34 @@ export class ApiService {
     path: string,
     options: ApiFetchOptions = {},
   ): Promise<T> {
-    const token = await ApiService.getAccessToken();
     const { timeoutMs, ...requestOptions } = options;
 
-    return httpJson<T>(`${BACKEND_URL}${path}`, requestOptions, {
-      service: "backend",
-      path,
-      timeoutMs,
-      headers: { Authorization: `Bearer ${token}` },
-      onNetworkError: () => new BackendNotAvailableError(),
-      onHttpError: (response, body) => backendError(body, response.status),
-    });
+    const execute = (token: string) =>
+      httpJson<T>(`${BACKEND_URL}${path}`, requestOptions, {
+        service: "backend",
+        path,
+        timeoutMs,
+        headers: { Authorization: `Bearer ${token}` },
+        onNetworkError: () => new BackendNotAvailableError(),
+        onHttpError: (response, body) => backendError(body, response.status),
+      });
+
+    const token = await ApiService.getAccessToken();
+
+    try {
+      return await execute(token);
+    } catch (error) {
+      if (!(error instanceof BackendApiError) || error.status !== 401) {
+        throw error;
+      }
+
+      if (ApiService.cachedAccessToken === token) {
+        ApiService.cachedAccessToken = undefined;
+        ApiService.lastRefreshedAt = 0;
+      }
+
+      const freshToken = await ApiService.getAccessToken();
+      return execute(freshToken);
+    }
   }
 }
