@@ -392,7 +392,7 @@ export default class Commands {
         `📈 Last 90 days - <b>${user.solved_last_90_days ?? 0}</b>\n\n` +
         "Streaks:\n" +
         `🔥 Submission streak - <b>${user.current_streak ?? 0}d</b> (best: <b>${user.longest_streak ?? 0}d</b>)\n` +
-        `📅 Active (30d) - <b>${user.active_days_last_30 ?? 0} / 30 days</b>\n\n` +
+        `📅 Active days in the last 30 days - <b>${user.active_days_last_30 ?? 0} / 30</b>\n\n` +
         `🕐 Last refreshed: <b>${humanizeTimestamp(user.updated_at)}</b>`;
 
       const keyboard = new InlineKeyboard()

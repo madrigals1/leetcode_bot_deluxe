@@ -421,7 +421,9 @@ describe("Commands", () => {
     expect(res.text).toContain(
       "🔥 Submission streak - <b>12d</b> (best: <b>34d</b>)",
     );
-    expect(res.text).toContain("📅 Active (30d) - <b>24 / 30 days</b>");
+    expect(res.text).toContain(
+      "📅 Active days in the last 30 days - <b>24 / 30</b>",
+    );
     expect(res.buttons?.inline_keyboard).toEqual([
       [
         { text: "📝 Submissions", callback_data: "command:submissions alice" },
@@ -447,7 +449,9 @@ describe("Commands", () => {
     expect(res.text).toContain(
       "🔥 Submission streak - <b>0d</b> (best: <b>0d</b>)",
     );
-    expect(res.text).toContain("📅 Active (30d) - <b>0 / 30 days</b>");
+    expect(res.text).toContain(
+      "📅 Active days in the last 30 days - <b>0 / 30</b>",
+    );
   });
 
   it("profile without a username shows a picker", async () => {
