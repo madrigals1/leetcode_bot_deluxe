@@ -348,25 +348,6 @@ export default class Commands {
   }
 
   @command({
-    name: "streaks",
-    description: "🔥 Show submission streak leaderboard",
-  })
-  static streaks() {
-    return paginatedText({
-      name: "streaks",
-      header: "Submission Streaks  🔥",
-      fetchPage: (page, ctx) =>
-        ChannelsService.getUsersSimplified(
-          ctx.chatId,
-          page,
-          "-user__current_streak,-user__longest_streak,-user__solved",
-        ),
-      formatItem: (item, i) =>
-        `${i + 1}. <b>${escapeHtml(item.user.username)}</b> ${item.user.current_streak ?? 0}d (best: ${item.user.longest_streak ?? 0}d)`,
-    });
-  }
-
-  @command({
     name: "profile",
     description: "👤 View user profiles",
     args: [{ name: "username", optional: true }],
@@ -390,9 +371,7 @@ export default class Commands {
         `🔵 All - <b>${getDifficultyCount(solved, "All")} / ${getDifficultyCount(total, "All")}</b>\n` +
         `🔷 Cumulative - <b>${user.solved_cml}</b>\n` +
         `📈 Last 90 days - <b>${user.solved_last_90_days ?? 0}</b>\n\n` +
-        "Streaks:\n" +
-        `🔥 Submission streak - <b>${user.current_streak ?? 0}d</b> (best: <b>${user.longest_streak ?? 0}d</b>)\n` +
-        `📅 Active days in the last 30 days - <b>${user.active_days_last_30 ?? 0} / 30</b>\n\n` +
+        `📅 Active days in the last 90 days: <b>${user.active_days_last_90 ?? 0} / 90</b>\n` +
         `🕐 Last refreshed: <b>${humanizeTimestamp(user.updated_at)}</b>`;
 
       const keyboard = new InlineKeyboard()

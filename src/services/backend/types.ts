@@ -31,9 +31,7 @@ export interface User {
   solved_last_30_days?: number;
   solved_last_90_days?: number;
   solved_last_365_days?: number;
-  current_streak?: number;
-  longest_streak?: number;
-  active_days_last_30?: number;
+  active_days_last_90?: number;
   data: {
     profile?: {
       realName?: string;

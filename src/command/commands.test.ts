@@ -380,28 +380,6 @@ describe("Commands", () => {
     );
   });
 
-  it("streaks returns paginated streak leaderboard", async () => {
-    const res = Commands.streaks() as PaginatedTextResponse<ChannelUser>;
-
-    expect(res.type).toBe("paginatedText");
-    expect(res.name).toBe("streaks");
-    expect(res.header).toContain("Submission Streaks");
-
-    await res.fetchPage(1, lb());
-    expect(services.ChannelsService.getUsersSimplified).toHaveBeenCalledWith(
-      123,
-      1,
-      "-user__current_streak,-user__longest_streak,-user__solved",
-    );
-
-    expect(
-      res.formatItem({ id: 1, user: alice, created_at: "", updated_at: "" }, 0),
-    ).toBe("1. <b>alice</b> 12d (best: 34d)");
-    expect(
-      res.formatItem({ id: 2, user: bob, created_at: "", updated_at: "" }, 1),
-    ).toBe("2. <b>bob</b> 0d (best: 0d)");
-  });
-
   it("profile with a username", async () => {
     services.ChannelUsersService.getUserInChannel.mockResolvedValue(
       trackedAlice,
@@ -417,12 +395,9 @@ describe("Commands", () => {
     expect(res.text).toContain("🔴 Hard - <b>15</b>");
     expect(res.text).toContain("🔵 All - <b>120 / 200</b>");
     expect(res.text).toContain("🔷 Cumulative - <b>320.5</b>");
-    expect(res.text).toContain("📈 Last 90 days - <b>42</b>\n\nStreaks:\n");
+    expect(res.text).toContain("📈 Last 90 days - <b>42</b>");
     expect(res.text).toContain(
-      "🔥 Submission streak - <b>12d</b> (best: <b>34d</b>)",
-    );
-    expect(res.text).toContain(
-      "📅 Active days in the last 30 days - <b>24 / 30</b>",
+      "📅 Active days in the last 90 days: <b>64 / 90</b>",
     );
     expect(res.buttons?.inline_keyboard).toEqual([
       [
@@ -447,10 +422,7 @@ describe("Commands", () => {
     expect(res.text).toContain("bob");
     expect(res.text).toContain("📈 Last 90 days - <b>0</b>");
     expect(res.text).toContain(
-      "🔥 Submission streak - <b>0d</b> (best: <b>0d</b>)",
-    );
-    expect(res.text).toContain(
-      "📅 Active days in the last 30 days - <b>0 / 30</b>",
+      "📅 Active days in the last 90 days: <b>0 / 90</b>",
     );
   });
 

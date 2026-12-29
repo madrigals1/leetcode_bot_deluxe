@@ -8,9 +8,7 @@ export const alice: User = {
   solved_cml: 320.5,
   solved_last_30_days: 15,
   solved_last_90_days: 42,
-  current_streak: 12,
-  longest_streak: 34,
-  active_days_last_30: 24,
+  active_days_last_90: 64,
   data: {
     profile: {
       realName: "Alice A",
