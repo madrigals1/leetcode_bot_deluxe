@@ -21,6 +21,7 @@ describe("decorator-driven wiring", () => {
       "rating",
       "rating_cml",
       "activity",
+      "recent",
       "profile",
       "avatar",
       "langstats",

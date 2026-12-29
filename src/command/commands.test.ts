@@ -351,6 +351,21 @@ describe("Commands", () => {
     expect(res.text).toContain("<b>30d</b>");
   });
 
+  it("recent returns the 7-day activity leaderboard", async () => {
+    const res = Commands.recent(lb()) as PaginatedTextResponse<ChannelUser>;
+
+    expect(res.type).toBe("paginatedText");
+    expect(res.name).toBe("activity_7d");
+    expect(res.header).toContain("Last 7 Days");
+
+    await res.fetchPage(1, lb());
+    expect(services.ChannelsService.getUsersSimplified).toHaveBeenCalledWith(
+      123,
+      1,
+      "-user__solved_last_7_days,-user__solved",
+    );
+  });
+
   it("profile with a username", async () => {
     services.ChannelUsersService.getUserInChannel.mockResolvedValue(
       trackedAlice,

@@ -345,6 +345,14 @@ export default class Commands {
   }
 
   @command({
+    name: "recent",
+    description: "⚡ Show problems solved in the last 7 days",
+  })
+  static recent(ctx: LbContext) {
+    return Commands.activity(ctx, { period: "7d" });
+  }
+
+  @command({
     name: "profile",
     description: "👤 View user profiles",
     args: [{ name: "username", optional: true }],
