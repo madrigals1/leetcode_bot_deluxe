@@ -109,10 +109,12 @@ describe("CommandRegistry", () => {
     });
   });
 
-  it("replies with a generic message and the error name for unknown errors", async () => {
+  it("replies with a generic message, logs, and records the error name for unknown errors", async () => {
+    const errorSpy = vi.spyOn(console, "error").mockImplementation(() => {});
     const fake = makeFakeBot();
+    const boom = new Error("boom");
     const name = addCommand("fails_generic", async () => {
-      throw new Error("boom");
+      throw boom;
     });
     setBotState(fake.bot);
     CommandRegistry.registerAllCommands();
@@ -120,10 +122,12 @@ describe("CommandRegistry", () => {
     const ctx = makeFakeContext();
     await mustGet(fake.registeredCommands, name)(ctx);
 
+    expect(errorSpy).toHaveBeenCalledWith(`Command "/${name}" failed:`, boom);
     expect(ctx.reply).toHaveBeenCalledWith("❗ An error occurred.");
     expect(metrics.commandsErrorsTotal.inc).toHaveBeenCalledWith({
       command: name,
       error: "Error",
     });
+    errorSpy.mockRestore();
   });
 });

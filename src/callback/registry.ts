@@ -1,6 +1,7 @@
 import type { Bot, Context } from "grammy";
 import { BotNotInitializedError, LeetCodeBotError } from "@/errors";
 import { callbacksTotal } from "@/metrics";
+import { stripHtml } from "@/utils/format";
 
 export interface CallbackMetadata {
   action: string | RegExp;
@@ -51,11 +52,18 @@ export class CallbackRegistry {
         await metadata.handler(ctx);
       } catch (error) {
         if (error instanceof LeetCodeBotError) {
-          await ctx.editMessageText(error.message);
+          await ctx.answerCallbackQuery({
+            text: stripHtml(error.message),
+            show_alert: true,
+          });
           return;
         }
 
-        await ctx.editMessageText("An error occurred.");
+        console.error(`Callback "${action}" failed:`, error);
+        await ctx.answerCallbackQuery({
+          text: "❗ An error occurred.",
+          show_alert: true,
+        });
       }
     });
   }

@@ -1,6 +1,5 @@
 import type { Context } from "grammy";
 import { LbContext } from "@/utils/context";
-import { LeetCodeBotError } from "@/errors";
 import { CallbackRegistry } from "./registry";
 import { dispatchCallbackResponse } from "./response/dispatch";
 import type { CallbackOptions, CallbackResponse } from "./types";
@@ -14,19 +13,10 @@ export function callback(options: CallbackOptions) {
     CallbackRegistry.addCallback({
       ...options,
       handler: async (ctx: Context) => {
-        try {
-          const lbCtx = new LbContext(ctx);
-          await lbCtx.answerCallbackQuery();
-          const response: CallbackResponse = await descriptor.value(lbCtx);
-          await dispatchCallbackResponse(lbCtx, response);
-        } catch (error) {
-          if (error instanceof LeetCodeBotError) {
-            await ctx.editMessageText(error.message);
-            return;
-          }
-
-          await ctx.editMessageText("An error occurred.");
-        }
+        const lbCtx = new LbContext(ctx);
+        const response: CallbackResponse = await descriptor.value(lbCtx);
+        await dispatchCallbackResponse(lbCtx, response);
+        await lbCtx.answerCallbackQuery();
       },
     });
   };

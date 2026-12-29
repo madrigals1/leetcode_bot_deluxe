@@ -5,6 +5,7 @@ import {
   formatUptime,
   humanizeTimestamp,
   stripEmojis,
+  stripHtml,
 } from "./format";
 
 describe("humanizeTimestamp", () => {
@@ -43,6 +44,14 @@ describe("formatUptime", () => {
 
   it("rolls over into days", () => {
     expect(formatUptime(90061)).toBe("1d 1h 1m 1s");
+  });
+});
+
+describe("stripHtml", () => {
+  it("strips HTML tags for plain-text alerts", () => {
+    expect(stripHtml('❗ User <b>"alice"</b> was not found.')).toBe(
+      '❗ User "alice" was not found.',
+    );
   });
 });
 

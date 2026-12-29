@@ -72,30 +72,40 @@ describe("CallbackRegistry", () => {
     });
   });
 
-  it("edits the message with a domain error message", async () => {
+  it("answers with an alert for a domain error message", async () => {
     const fake = makeFakeBot();
     setBotState(fake.bot);
     CallbackRegistry.registerAllCallbacks();
 
-    const ctx = makeFakeContext() as ReturnType<typeof makeFakeContext> & {
-      editMessageText: ReturnType<typeof vi.fn>;
-    };
+    const ctx = makeFakeContext();
     await mustGet(fake.registeredCallbacks, "^test_domain_error$")(ctx);
 
-    expect(ctx.editMessageText).toHaveBeenCalledWith("domain boom");
+    expect(ctx.answerCallbackQuery).toHaveBeenCalledWith({
+      text: "domain boom",
+      show_alert: true,
+    });
+    expect(ctx.editMessageText).not.toHaveBeenCalled();
   });
 
-  it("edits the message with a generic error string", async () => {
+  it("logs and answers with a generic alert for unexpected errors", async () => {
+    const errorSpy = vi.spyOn(console, "error").mockImplementation(() => {});
     const fake = makeFakeBot();
     setBotState(fake.bot);
     CallbackRegistry.registerAllCallbacks();
 
-    const ctx = makeFakeContext() as ReturnType<typeof makeFakeContext> & {
-      editMessageText: ReturnType<typeof vi.fn>;
-    };
+    const ctx = makeFakeContext();
     await mustGet(fake.registeredCallbacks, "^test_generic_error$")(ctx);
 
-    expect(ctx.editMessageText).toHaveBeenCalledWith("An error occurred.");
+    expect(errorSpy).toHaveBeenCalledWith(
+      'Callback "^test_generic_error$" failed:',
+      expect.any(Error),
+    );
+    expect(ctx.answerCallbackQuery).toHaveBeenCalledWith({
+      text: "❗ An error occurred.",
+      show_alert: true,
+    });
+    expect(ctx.editMessageText).not.toHaveBeenCalled();
+    errorSpy.mockRestore();
   });
 
   it("runs a callback registered with a literal action", async () => {
@@ -124,13 +134,13 @@ describe("CallbackRegistry", () => {
     expect(ctx.editMessageText).not.toHaveBeenCalled();
   });
 
-  it("edits the message when a redirected command throws a domain error", async () => {
+  it("answers with a plain-text alert when a redirected command throws a domain error", async () => {
     const name = `boom_${Math.random().toString(36).slice(2)}`;
     CommandRegistry.addCommand({
       name,
       description: "demo",
       originalFn: async () => {
-        throw new LeetCodeBotError("decorator boom");
+        throw new LeetCodeBotError("❗ <b>decorator</b> boom");
       },
       handler: async () => undefined as never,
     });
@@ -144,10 +154,14 @@ describe("CallbackRegistry", () => {
     });
     await mustGet(fake.registeredCallbacks, "^command:(.+)$")(ctx);
 
-    expect(ctx.editMessageText).toHaveBeenCalledWith("decorator boom");
+    expect(ctx.answerCallbackQuery).toHaveBeenCalledWith({
+      text: "❗ decorator boom",
+      show_alert: true,
+    });
   });
 
-  it("edits the message when a redirected command throws a generic error", async () => {
+  it("logs and answers with a generic alert when a redirected command throws a generic error", async () => {
+    const errorSpy = vi.spyOn(console, "error").mockImplementation(() => {});
     const name = `gen_${Math.random().toString(36).slice(2)}`;
     CommandRegistry.addCommand({
       name,
@@ -167,6 +181,14 @@ describe("CallbackRegistry", () => {
     });
     await mustGet(fake.registeredCallbacks, "^command:(.+)$")(ctx);
 
-    expect(ctx.editMessageText).toHaveBeenCalledWith("An error occurred.");
+    expect(errorSpy).toHaveBeenCalledWith(
+      'Callback "^command:(.+)$" failed:',
+      expect.any(Error),
+    );
+    expect(ctx.answerCallbackQuery).toHaveBeenCalledWith({
+      text: "❗ An error occurred.",
+      show_alert: true,
+    });
+    errorSpy.mockRestore();
   });
 });

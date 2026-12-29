@@ -100,6 +100,7 @@ describe("PaginationRegistry", () => {
       "page rendered",
       undefined,
     );
+    expect(ctx.answerCallbackQuery).toHaveBeenCalledWith();
   });
 
   it("ignores taps with an empty page name", async () => {
@@ -125,11 +126,13 @@ describe("PaginationRegistry", () => {
     });
   });
 
-  it("falls back to an error message for unexpected failures", async () => {
+  it("logs and answers with an error message for unexpected failures", async () => {
+    const errorSpy = vi.spyOn(console, "error").mockImplementation(() => {});
+    const boom = new Error("boom");
     PaginationRegistry.registerHandler(123, "broken", {
       fetchPage: vi.fn(async () => ({ count: 1, results: [{ id: 1 }] })),
       renderPage: vi.fn(async () => {
-        throw new Error("boom");
+        throw boom;
       }),
       defaultPageSize: 10,
     } as never);
@@ -137,12 +140,15 @@ describe("PaginationRegistry", () => {
     const ctx = makeFakeContext({ match: ["broken_page:1", "broken", "1"] });
     await capture(ctx);
 
-    expect(ctx.editMessageText).toHaveBeenCalledWith(
+    expect(errorSpy).toHaveBeenCalledWith('Pagination "broken" failed:', boom);
+    expect(ctx.answerCallbackQuery).toHaveBeenCalledWith(
       "❗ Failed to fetch data.",
     );
+    expect(ctx.editMessageText).not.toHaveBeenCalled();
     expect(mocks.paginationErrorsTotal.inc).toHaveBeenCalledWith({
       name: "broken",
     });
+    errorSpy.mockRestore();
   });
 
   it("keeps pagination flows isolated between chats", async () => {

@@ -3,6 +3,7 @@ import type { Bot, Context } from "grammy";
 import { LbContext } from "@/utils/context";
 import { LeetCodeBotError, DataNotFoundError } from "@/errors";
 import { paginationErrorsTotal } from "@/metrics";
+import { stripHtml } from "@/utils/format";
 import type { PaginationHandlerData } from "@/command/types";
 
 export class PaginationRegistry {
@@ -60,14 +61,16 @@ export class PaginationRegistry {
           editReply,
           data.defaultButtonsPerRow,
         );
+        await ctx.answerCallbackQuery();
       } catch (error) {
         paginationErrorsTotal.inc({ name });
 
         if (error instanceof LeetCodeBotError) {
-          await ctx.answerCallbackQuery(error.message);
+          await ctx.answerCallbackQuery(stripHtml(error.message));
           return;
         }
-        await ctx.editMessageText("❗ Failed to fetch data.");
+        console.error(`Pagination "${name}" failed:`, error);
+        await ctx.answerCallbackQuery("❗ Failed to fetch data.");
       }
     });
   }

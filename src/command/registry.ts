@@ -62,6 +62,7 @@ export class CommandRegistry {
           return;
         }
 
+        console.error(`Command "/${metadata.name}" failed:`, error);
         await ctx.reply("❗ An error occurred.");
       } finally {
         stopTimer();
