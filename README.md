@@ -98,6 +98,7 @@ The container exposes the metrics port (`9091` by default) and attaches to an ex
 | `/rating_cml` | Cumulative (weighted) rating leaderboard | |
 | `/activity [period]` | Paginated problems solved by period (`1d`, `7d`, `14d`, `30d`, `90d`, `365d`) | |
 | `/recent` | Shortcut for `/activity 7d` (problems solved in the last 7 days) | |
+| `/streaks` | Paginated current streak leaderboard | |
 | `/profile [username]` | View a user's LeetCode profile | |
 | `/avatar [username]` | View a user's LeetCode avatar | |
 | `/langstats [username]` | View language statistics | |
