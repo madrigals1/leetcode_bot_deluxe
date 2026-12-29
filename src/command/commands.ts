@@ -36,7 +36,7 @@ import {
 } from "./utils";
 
 const ACTIVITY_DATA_WARNING =
-  "<blockquote>⚠️ Tracking started on Oct 3, 2026 — " +
+  "<blockquote>⚠️ Tracking started on Oct 3, 2026, " +
   "stats before this date aren't included.</blockquote>";
 
 export default class Commands {
@@ -314,7 +314,7 @@ export default class Commands {
 
       return paginatedText({
         name: `activity_${period.key}`,
-        header: `Activity — Last ${period.label}  📈\n${ACTIVITY_DATA_WARNING}`,
+        header: `Activity - Last ${period.label}  📈\n${ACTIVITY_DATA_WARNING}`,
         fetchPage: (page, ctx) =>
           ChannelsService.getUsersSimplified(
             ctx.chatId,
