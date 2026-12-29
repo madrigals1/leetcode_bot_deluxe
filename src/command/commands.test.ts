@@ -396,8 +396,17 @@ describe("Commands", () => {
     expect(res.text).toContain("🔵 All - <b>120 / 200</b>");
     expect(res.text).toContain("🔷 Cumulative - <b>320.5</b>");
     expect(res.text).toContain("📈 Last 90 days - <b>42</b>");
-    expect(res.buttons?.inline_keyboard[1]).toEqual([
-      { text: "🔙 Back to profiles", callback_data: "command:profile" },
+    expect(res.buttons?.inline_keyboard).toEqual([
+      [
+        { text: "📝 Submissions", callback_data: "command:submissions alice" },
+        { text: "📊 Problems", callback_data: "command:problems alice" },
+        { text: "🖼️ Avatar", callback_data: "command:avatar alice" },
+      ],
+      [
+        { text: "💻 Languages", callback_data: "command:langstats alice" },
+        { text: "🤝 Compare", callback_data: "command:compare alice" },
+      ],
+      [{ text: "🔙 Back to profiles", callback_data: "command:profile" }],
     ]);
   });
 

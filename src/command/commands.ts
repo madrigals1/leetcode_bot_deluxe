@@ -378,6 +378,9 @@ export default class Commands {
         .text("📊 Problems", `command:problems ${user.username}`)
         .text("🖼️ Avatar", `command:avatar ${user.username}`)
         .row()
+        .text("💻 Languages", `command:langstats ${user.username}`)
+        .text("🤝 Compare", `command:compare ${user.username}`)
+        .row()
         .text("🔙 Back to profiles", "command:profile");
 
       return buttons({ text: profileText, buttons: keyboard });
