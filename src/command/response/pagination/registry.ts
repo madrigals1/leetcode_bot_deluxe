@@ -6,8 +6,11 @@ import { paginationErrorsTotal } from "@/metrics";
 import { stripHtml } from "@/utils/format";
 import type { PaginationHandlerData } from "@/command/types";
 
+export const MAX_PAGINATION_HANDLERS = 1_000;
+
 export class PaginationRegistry {
   private static handlers = new Map<string, PaginationHandlerData>();
+  static maxHandlers = MAX_PAGINATION_HANDLERS;
 
   static setBot(bot: Bot) {
     bot.callbackQuery(/^(\w+)_page:(\d+)$/, async (ctx: Context) => {
@@ -26,12 +29,19 @@ export class PaginationRegistry {
         return;
       }
 
-      const data = PaginationRegistry.handlers.get(
-        PaginationRegistry.key(chatId, name),
-      );
+      const key = PaginationRegistry.key(chatId, name);
+      const data = PaginationRegistry.handlers.get(key);
       if (!data) {
+        await ctx.answerCallbackQuery({
+          text: "⚠️ This list has expired. Please run the command again.",
+          show_alert: true,
+        });
         return;
       }
+
+      // Refresh LRU recency on active pagination
+      PaginationRegistry.handlers.delete(key);
+      PaginationRegistry.handlers.set(key, data);
 
       try {
         const lbCtx = new LbContext(ctx);
@@ -80,7 +90,16 @@ export class PaginationRegistry {
     name: string,
     data: PaginationHandlerData,
   ) {
-    PaginationRegistry.handlers.set(PaginationRegistry.key(chatId, name), data);
+    const key = PaginationRegistry.key(chatId, name);
+    PaginationRegistry.handlers.delete(key);
+    PaginationRegistry.handlers.set(key, data);
+
+    while (PaginationRegistry.handlers.size > PaginationRegistry.maxHandlers) {
+      for (const oldest of PaginationRegistry.handlers.keys()) {
+        PaginationRegistry.handlers.delete(oldest);
+        break;
+      }
+    }
   }
 
   private static key(chatId: number, name: string) {

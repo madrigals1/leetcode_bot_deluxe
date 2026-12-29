@@ -1,6 +1,6 @@
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { LbContext } from "@/utils/context";
-import { PaginationRegistry } from "./registry";
+import { MAX_PAGINATION_HANDLERS, PaginationRegistry } from "./registry";
 import { makeFakeBot } from "../../../../tests/helpers/makeFakeBot";
 import { makeFakeContext } from "../../../../tests/helpers/makeFakeContext";
 import { mustGet } from "../../../../tests/helpers/mustGet";
@@ -44,6 +44,7 @@ describe("PaginationRegistry", () => {
 
   beforeEach(() => {
     mocks.paginationErrorsTotal.inc.mockClear();
+    PaginationRegistry.maxHandlers = MAX_PAGINATION_HANDLERS;
     const fake = makeFakeBot();
     PaginationRegistry.setBot(fake.bot);
     capture = (ctx) =>
@@ -52,19 +53,27 @@ describe("PaginationRegistry", () => {
       );
   });
 
+  afterEach(() => {
+    PaginationRegistry.maxHandlers = MAX_PAGINATION_HANDLERS;
+  });
+
   it("registers a pagination callback query handler", () => {
     const fake = makeFakeBot();
     PaginationRegistry.setBot(fake.bot);
     expect(fake.registeredCallbacks.has(PAGE_PATTERN.source)).toBe(true);
   });
 
-  it("ignores taps for unknown names", async () => {
+  it("notifies the user when tapping an expired or unknown pagination list", async () => {
     const { fetchPage } = registerHandler("leaderboard");
     const ctx = makeFakeContext({
       match: ["unknown_page:1", "unknown", "1"],
     });
     await capture(ctx);
     expect(fetchPage).not.toHaveBeenCalled();
+    expect(ctx.answerCallbackQuery).toHaveBeenCalledWith({
+      text: "⚠️ This list has expired. Please run the command again.",
+      show_alert: true,
+    });
   });
 
   it("fails safely when the match is missing", async () => {
@@ -196,5 +205,38 @@ describe("PaginationRegistry", () => {
     await capture(ctx);
 
     expect(fetchPage).not.toHaveBeenCalled();
+  });
+
+  it("evicts the least-recently-used pagination handler when maxHandlers is exceeded", async () => {
+    PaginationRegistry.maxHandlers = 2;
+
+    const first = registerHandler("first", 501);
+    const second = registerHandler("second", 502);
+
+    // Access first so second becomes the oldest
+    await capture(
+      makeFakeContext({ chatId: 501, match: ["first_page:1", "first", "1"] }),
+    );
+    expect(first.fetchPage).toHaveBeenCalledTimes(1);
+
+    // Adding third should evict second (not first)
+    registerHandler("third", 503);
+
+    const evictedCtx = makeFakeContext({
+      chatId: 502,
+      match: ["second_page:1", "second", "1"],
+    });
+    await capture(evictedCtx);
+    expect(second.fetchPage).not.toHaveBeenCalled();
+    expect(evictedCtx.answerCallbackQuery).toHaveBeenCalledWith({
+      text: "⚠️ This list has expired. Please run the command again.",
+      show_alert: true,
+    });
+
+    // First should still be active
+    await capture(
+      makeFakeContext({ chatId: 501, match: ["first_page:2", "first", "2"] }),
+    );
+    expect(first.fetchPage).toHaveBeenCalledTimes(2);
   });
 });
