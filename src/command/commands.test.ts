@@ -417,7 +417,7 @@ describe("Commands", () => {
     expect(res.text).toContain("🔴 Hard - <b>15</b>");
     expect(res.text).toContain("🔵 All - <b>120 / 200</b>");
     expect(res.text).toContain("🔷 Cumulative - <b>320.5</b>");
-    expect(res.text).toContain("📈 Last 90 days - <b>42</b>");
+    expect(res.text).toContain("📈 Last 90 days - <b>42</b>\n\nStreaks:\n");
     expect(res.text).toContain(
       "🔥 Submission streak - <b>12d</b> (best: <b>34d</b>)",
     );
