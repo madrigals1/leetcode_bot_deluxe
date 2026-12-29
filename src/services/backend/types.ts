@@ -33,7 +33,12 @@ export interface User {
   username: string;
   solved: number;
   solved_cml: number;
+  solved_last_day?: number;
+  solved_last_7_days?: number;
+  solved_last_14_days?: number;
+  solved_last_30_days?: number;
   solved_last_90_days?: number;
+  solved_last_365_days?: number;
   data: {
     profile?: {
       realName?: string;
