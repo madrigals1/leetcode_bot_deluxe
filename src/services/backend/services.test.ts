@@ -7,6 +7,8 @@ import {
   HealthCheckService,
   UsersService,
 } from "@/services/backend";
+import { ApiService } from "./api_service";
+import { CHANNEL_REFRESH_TIMEOUT_MS } from "./channel_service";
 import {
   BackendUserNotFoundError,
   LeetCodeUserNotFoundError,
@@ -60,15 +62,15 @@ describe("ChannelsService", () => {
     expect(call?.url).toContain("ordering=-user__solved_cml");
   });
 
-  it("runs a channel refresh", async () => {
-    const { calls } = mockBackendFetch(() =>
-      jsonResponse(200, { detail: "ok" }),
-    );
+  it("runs a channel refresh with an extended timeout", async () => {
+    const spy = vi
+      .spyOn(ApiService, "fetch")
+      .mockResolvedValue({ detail: "ok" });
     await ChannelsService.refresh(5);
-    const call = calls.find((c) =>
-      c.url.endsWith("/api/v1/channels/5/refresh/"),
-    );
-    expect(call).toBeDefined();
+    expect(spy).toHaveBeenCalledWith("/api/v1/channels/5/refresh/", {
+      timeoutMs: CHANNEL_REFRESH_TIMEOUT_MS,
+    });
+    spy.mockRestore();
   });
 });
 

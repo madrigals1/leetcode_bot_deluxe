@@ -67,6 +67,36 @@ describe("fetchWithTimeout", () => {
     await vi.advanceTimersByTimeAsync(REQUEST_TIMEOUT_MS);
     await assertion;
   });
+
+  it("honours a custom timeout override", async () => {
+    vi.useFakeTimers();
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(
+        (_url: string, options: RequestInit) =>
+          new Promise((_resolve, reject) => {
+            options.signal?.addEventListener("abort", () =>
+              reject(new DOMException("aborted", "AbortError")),
+            );
+          }) as Promise<Response>,
+      ),
+    );
+
+    const pending = fetchWithTimeout("http://example.com/slow", {}, 60_000);
+    let settled = false;
+    pending.catch(() => {
+      settled = true;
+    });
+
+    await vi.advanceTimersByTimeAsync(REQUEST_TIMEOUT_MS);
+    expect(settled).toBe(false);
+
+    const assertion = expect(pending).rejects.toMatchObject({
+      name: "AbortError",
+    });
+    await vi.advanceTimersByTimeAsync(45_000);
+    await assertion;
+  });
 });
 
 describe("httpJson", () => {

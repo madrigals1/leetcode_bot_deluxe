@@ -26,6 +26,7 @@ export interface HttpJsonOptions {
   service: string;
   path?: string;
   headers?: Record<string, string>;
+  timeoutMs?: number;
   onNetworkError?: () => Error;
   onHttpError?: (response: Response, body: unknown) => Error;
 }
@@ -33,9 +34,10 @@ export interface HttpJsonOptions {
 export async function fetchWithTimeout(
   url: string,
   options: RequestInit = {},
+  timeoutMs = REQUEST_TIMEOUT_MS,
 ): Promise<Response> {
   const controller = new AbortController();
-  const timeoutId = setTimeout(() => controller.abort(), REQUEST_TIMEOUT_MS);
+  const timeoutId = setTimeout(() => controller.abort(), timeoutMs);
 
   try {
     return await fetch(url, {
@@ -56,14 +58,18 @@ export async function httpJson<T>(
 
   let response: Response;
   try {
-    response = await fetchWithTimeout(url, {
-      ...requestOptions,
-      headers: {
-        "Content-Type": "application/json",
-        ...httpOptions.headers,
-        ...requestOptions.headers,
+    response = await fetchWithTimeout(
+      url,
+      {
+        ...requestOptions,
+        headers: {
+          "Content-Type": "application/json",
+          ...httpOptions.headers,
+          ...requestOptions.headers,
+        },
       },
-    });
+      httpOptions.timeoutMs,
+    );
   } catch {
     apiErrorsTotal.inc({ service, kind: "network" });
     throw httpOptions.onNetworkError?.() ?? new Error("Network error.");

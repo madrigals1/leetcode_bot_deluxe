@@ -38,6 +38,10 @@ function backendError(body: unknown, status: number): BackendApiError {
   return new BackendApiError(`API error: ${status}`, undefined, status);
 }
 
+export interface ApiFetchOptions extends RequestInit {
+  timeoutMs?: number;
+}
+
 export class ApiService {
   private static cachedAccessToken?: string;
   private static lastRefreshedAt = 0;
@@ -91,12 +95,17 @@ export class ApiService {
     return ApiService.refreshAccessToken();
   }
 
-  static async fetch<T>(path: string, options: RequestInit = {}): Promise<T> {
+  static async fetch<T>(
+    path: string,
+    options: ApiFetchOptions = {},
+  ): Promise<T> {
     const token = await ApiService.getAccessToken();
+    const { timeoutMs, ...requestOptions } = options;
 
-    return httpJson<T>(`${BACKEND_URL}${path}`, options, {
+    return httpJson<T>(`${BACKEND_URL}${path}`, requestOptions, {
       service: "backend",
       path,
+      timeoutMs,
       headers: { Authorization: `Bearer ${token}` },
       onNetworkError: () => new BackendNotAvailableError(),
       onHttpError: (response, body) => backendError(body, response.status),
