@@ -2,6 +2,26 @@ import { apiErrorsTotal, apiRequestsTotal } from "@/metrics";
 
 export const REQUEST_TIMEOUT_MS = 15_000;
 
+const CHANNEL_USER_ACTIONS = new Set([
+  "simplified",
+  "track",
+  "rank",
+  "statistics",
+]);
+
+export function normalizeMetricPath(rawPath: string): string {
+  const pathname = rawPath.split("?")[0];
+  return pathname
+    .replace(/\/channels\/[^/]+/g, "/channels/:chatId")
+    .replace(
+      /\/channels\/:chatId\/users\/([^/]+)/g,
+      (match, segment: string) =>
+        CHANNEL_USER_ACTIONS.has(segment)
+          ? match
+          : "/channels/:chatId/users/:username",
+    );
+}
+
 export interface HttpJsonOptions {
   service: string;
   path?: string;
@@ -52,7 +72,7 @@ export async function httpJson<T>(
   apiRequestsTotal.inc({
     service,
     method: requestOptions.method ?? "GET",
-    path,
+    path: normalizeMetricPath(path),
     status: String(response.status),
   });
 

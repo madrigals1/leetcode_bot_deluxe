@@ -1,5 +1,10 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { fetchWithTimeout, httpJson, REQUEST_TIMEOUT_MS } from "./http";
+import {
+  fetchWithTimeout,
+  httpJson,
+  normalizeMetricPath,
+  REQUEST_TIMEOUT_MS,
+} from "./http";
 
 const mocks = vi.hoisted(() => ({
   apiRequestsTotal: { inc: vi.fn() },
@@ -70,23 +75,26 @@ describe("httpJson", () => {
     mocks.apiErrorsTotal.inc.mockClear();
   });
 
-  it("returns the parsed body and records the request", async () => {
+  it("returns the parsed body and records the normalized request path", async () => {
     vi.stubGlobal(
       "fetch",
       vi.fn(async () => jsonResponse(200, { ok: true })),
     );
 
     const result = await httpJson(
-      "http://backend/api/v1/channels/42/users/simplified/",
+      "http://backend/api/v1/channels/42/users/simplified/?page=2&ordering=-user__solved",
       { method: "GET" },
-      { service: "backend", path: "/api/v1/channels/42/users/simplified/" },
+      {
+        service: "backend",
+        path: "/api/v1/channels/42/users/simplified/?page=2&ordering=-user__solved",
+      },
     );
 
     expect(result).toEqual({ ok: true });
     expect(mocks.apiRequestsTotal.inc).toHaveBeenCalledWith({
       service: "backend",
       method: "GET",
-      path: "/api/v1/channels/42/users/simplified/",
+      path: "/api/v1/channels/:chatId/users/simplified/",
       status: "200",
     });
   });
@@ -218,5 +226,36 @@ describe("httpJson", () => {
     ).catch((err: Error) => err);
 
     expect((error as Error).message).toBe("Network error.");
+  });
+});
+
+describe("normalizeMetricPath", () => {
+  it("strips query parameters and normalizes chat IDs and usernames", () => {
+    expect(
+      normalizeMetricPath(
+        "/api/v1/channels/-1001386280522/users/simplified/?page=2&ordering=-user__solved",
+      ),
+    ).toBe("/api/v1/channels/:chatId/users/simplified/");
+
+    expect(normalizeMetricPath("/api/v1/channels/497502191/users/alice/")).toBe(
+      "/api/v1/channels/:chatId/users/:username/",
+    );
+
+    expect(normalizeMetricPath("/api/v1/channels/-100123/refresh/")).toBe(
+      "/api/v1/channels/:chatId/refresh/",
+    );
+  });
+
+  it("preserves known channel-user actions and static routes", () => {
+    expect(normalizeMetricPath("/api/v1/channels/123/users/track/")).toBe(
+      "/api/v1/channels/:chatId/users/track/",
+    );
+    expect(normalizeMetricPath("/api/v1/channels/123/users/rank/")).toBe(
+      "/api/v1/channels/:chatId/users/rank/",
+    );
+    expect(normalizeMetricPath("/api/token/refresh/")).toBe(
+      "/api/token/refresh/",
+    );
+    expect(normalizeMetricPath("/pie")).toBe("/pie");
   });
 });
