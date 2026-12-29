@@ -125,21 +125,38 @@ describe("index bootstrap", () => {
 
     const handler = must(bot.apiConfigUse, "apiConfigUse to be defined");
     const prev = vi.fn((_method: string, payload: object) => payload);
-    const payload = { chat_id: 1, text: "hi" };
+    const payload = Object.freeze({ chat_id: 1, text: "hi" });
     handler(prev, "sendMessage", payload);
-    expect(prev).toHaveBeenCalledWith("sendMessage", {
-      chat_id: 1,
-      text: "hi",
-      parse_mode: "HTML",
-    });
+    expect(prev).toHaveBeenCalledWith(
+      "sendMessage",
+      {
+        chat_id: 1,
+        text: "hi",
+        parse_mode: "HTML",
+      },
+      undefined,
+    );
+    expect("parse_mode" in payload).toBe(false);
 
     const marked = { chat_id: 1, text: "hi", parse_mode: "Markdown" };
     handler(prev, "sendMessage", marked);
-    expect(prev).toHaveBeenLastCalledWith("sendMessage", {
-      chat_id: 1,
-      text: "hi",
-      parse_mode: "Markdown",
-    });
+    expect(prev).toHaveBeenLastCalledWith(
+      "sendMessage",
+      {
+        chat_id: 1,
+        text: "hi",
+        parse_mode: "Markdown",
+      },
+      undefined,
+    );
+
+    const callbackPayload = { callback_query_id: "1" };
+    handler(prev, "answerCallbackQuery", callbackPayload);
+    expect(prev).toHaveBeenLastCalledWith(
+      "answerCallbackQuery",
+      { callback_query_id: "1" },
+      undefined,
+    );
 
     const catchHandler = bot.catch.mock.calls[0][0];
     await catchHandler({ error: new Error("boom"), ctx: undefined });

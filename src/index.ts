@@ -11,6 +11,19 @@ import { formatUptime } from "@/utils/format";
 // Side-effect: ensures @callback decorators execute and register handlers
 import "./callback/callbacks";
 
+const PARSE_MODE_METHODS = new Set([
+  "sendMessage",
+  "sendPhoto",
+  "sendVideo",
+  "sendAudio",
+  "sendDocument",
+  "sendAnimation",
+  "sendVoice",
+  "copyMessage",
+  "editMessageText",
+  "editMessageCaption",
+]);
+
 (async () => {
   const [vizHealth, backendHealth] = await Promise.all([
     VizApiService.health(),
@@ -28,16 +41,17 @@ import "./callback/callbacks";
 
   const bot = new Bot(TELEGRAM_BOT_TOKEN);
 
-  // Make the bot respond in HTML only
-  bot.api.config.use((prev, method, payload) => {
+  // Default parse_mode to HTML on methods that support it, without mutating payload
+  bot.api.config.use((prev, method, payload, signal) => {
     if (
+      PARSE_MODE_METHODS.has(method) &&
       typeof payload === "object" &&
       payload !== null &&
       !("parse_mode" in payload)
     ) {
-      (payload as Record<string, unknown>).parse_mode = "HTML";
+      return prev(method, { ...payload, parse_mode: "HTML" }, signal);
     }
-    return prev(method, payload);
+    return prev(method, payload, signal);
   });
 
   CommandRegistry.setBot(bot);
