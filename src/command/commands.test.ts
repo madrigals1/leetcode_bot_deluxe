@@ -6,6 +6,7 @@ import {
   LeetCodeBotError,
 } from "@/errors";
 import { trackedAlice, alice, bob } from "../../tests/fixtures/users";
+import type { ChannelUser } from "@/services/backend";
 import { makeFakeBot } from "../../tests/helpers/makeFakeBot";
 import { makeFakeContext } from "../../tests/helpers/makeFakeContext";
 import { mustFind, mustGet } from "../../tests/helpers/mustGet";
@@ -278,6 +279,74 @@ describe("Commands", () => {
       1,
       "-user__solved_cml",
     );
+  });
+
+  it("activity without a period shows 6 period buttons", () => {
+    const res = Commands.activity(lb(), { period: "" }) as TextResponse;
+    expect(res.type).toBe("text");
+    expect(res.text).toContain("Select a period");
+
+    const rows = res.buttons?.inline_keyboard ?? [];
+    expect(rows).toHaveLength(2);
+    expect(rows[0]).toHaveLength(3);
+    expect(rows[1]).toHaveLength(3);
+    const callbacks = rows
+      .flat()
+      .map((b) => ("callback_data" in b ? b.callback_data : ""));
+    expect(callbacks).toEqual([
+      "command:activity 1d",
+      "command:activity 7d",
+      "command:activity 14d",
+      "command:activity 30d",
+      "command:activity 90d",
+      "command:activity 365d",
+    ]);
+  });
+
+  it("activity with a valid period returns a paginated leaderboard", async () => {
+    const res = Commands.activity(lb(), {
+      period: "30d",
+    }) as PaginatedTextResponse<ChannelUser>;
+
+    expect(res.type).toBe("paginatedText");
+    expect(res.name).toBe("activity_30d");
+    expect(res.header).toContain("Last 30 Days");
+
+    await res.fetchPage(2, lb());
+    expect(services.ChannelsService.getUsersSimplified).toHaveBeenCalledWith(
+      123,
+      2,
+      "-user__solved_last_30_days,-user__solved",
+    );
+
+    expect(
+      res.formatItem({ id: 1, user: alice, created_at: "", updated_at: "" }, 0),
+    ).toBe("1. <b>alice</b> 15");
+    expect(
+      res.formatItem({ id: 2, user: bob, created_at: "", updated_at: "" }, 1),
+    ).toBe("2. <b>bob</b> 0");
+  });
+
+  it("activity accepts 1y alias for 365d", async () => {
+    const res = Commands.activity(lb(), {
+      period: "1y",
+    }) as PaginatedTextResponse;
+
+    expect(res.name).toBe("activity_365d");
+    expect(res.header).toContain("Last 1 Year");
+    await res.fetchPage(1, lb());
+    expect(services.ChannelsService.getUsersSimplified).toHaveBeenCalledWith(
+      123,
+      1,
+      "-user__solved_last_365_days,-user__solved",
+    );
+  });
+
+  it("activity rejects an invalid period", () => {
+    const res = Commands.activity(lb(), { period: "2w" }) as TextResponse;
+    expect(res.type).toBe("text");
+    expect(res.text).toContain("Invalid period");
+    expect(res.text).toContain("<b>30d</b>");
   });
 
   it("profile with a username", async () => {

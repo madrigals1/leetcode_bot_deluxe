@@ -29,7 +29,11 @@ import {
 import { getDifficultyCount } from "@/utils/leetcode";
 import { boldUsername, escapeHtml, humanizeTimestamp } from "@/utils/format";
 import { DataNotFoundError } from "@/errors";
-import { buildCompareData } from "./utils";
+import {
+  ACTIVITY_PERIODS,
+  buildCompareData,
+  findActivityPeriod,
+} from "./utils";
 
 export default class Commands {
   @command({ name: "start", description: "🚀 Start the bot" })
@@ -288,6 +292,51 @@ export default class Commands {
       formatItem: (item, i) =>
         `${i + 1}. <b>${escapeHtml(item.user.username)}</b> ${item.user.solved_cml}`,
       buttons: new InlineKeyboard().text("🏆 Regular rating", "command:rating"),
+    });
+  }
+
+  @command({
+    name: "activity",
+    description: "📈 Show solved problems by period",
+    args: [{ name: "period", optional: true }],
+  })
+  static activity(_ctx: LbContext, parsedArgs: ParsedArgs) {
+    if (parsedArgs.period) {
+      const period = findActivityPeriod(parsedArgs.period);
+      if (!period) {
+        const valid = ACTIVITY_PERIODS.map((p) => `<b>${p.key}</b>`).join(", ");
+        return text(`❗ Invalid period. Choose one of: ${valid}.`);
+      }
+
+      return paginatedText({
+        name: `activity_${period.key}`,
+        header: `Activity — Last ${period.label}  📈`,
+        fetchPage: (page, ctx) =>
+          ChannelsService.getUsersSimplified(
+            ctx.chatId,
+            page,
+            `-user__${period.field},-user__solved`,
+          ),
+        formatItem: (item, i) =>
+          `${i + 1}. <b>${escapeHtml(item.user.username)}</b> ${item.user[period.field] ?? 0}`,
+        buttons: new InlineKeyboard().text(
+          "🔙 Change period",
+          "command:activity",
+        ),
+      });
+    }
+
+    const keyboard = new InlineKeyboard();
+    ACTIVITY_PERIODS.forEach((period, index) => {
+      keyboard.text(period.label, `command:activity ${period.key}`);
+      if (index % 3 === 2 && index < ACTIVITY_PERIODS.length - 1) {
+        keyboard.row();
+      }
+    });
+
+    return buttons({
+      text: "📈 Select a period to view solved problems:",
+      buttons: keyboard,
     });
   }
 

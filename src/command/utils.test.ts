@@ -1,7 +1,12 @@
 import { describe, expect, it } from "vitest";
 import { LeetCodeBotError, InvalidArgumentAmountError } from "@/errors";
 import { alice, bob } from "../../tests/fixtures/users";
-import { buildCompareData, buildExample, parseArgs } from "./utils";
+import {
+  buildCompareData,
+  buildExample,
+  findActivityPeriod,
+  parseArgs,
+} from "./utils";
 
 describe("parseArgs", () => {
   const singleRequired = [{ name: "username" }];
@@ -106,5 +111,18 @@ describe("buildCompareData", () => {
       { name: "Medium", value: 0 },
       { name: "Hard", value: 0 },
     ]);
+  });
+});
+
+describe("findActivityPeriod", () => {
+  it("resolves exact period keys and 1y alias", () => {
+    expect(findActivityPeriod("1d")?.field).toBe("solved_last_day");
+    expect(findActivityPeriod("30d")?.field).toBe("solved_last_30_days");
+    expect(findActivityPeriod("365d")?.field).toBe("solved_last_365_days");
+    expect(findActivityPeriod("1y")?.field).toBe("solved_last_365_days");
+  });
+
+  it("returns undefined for unknown periods", () => {
+    expect(findActivityPeriod("2w")).toBeUndefined();
   });
 });

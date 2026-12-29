@@ -117,7 +117,7 @@ describe("index bootstrap", () => {
 
     const bot = grammy.instances[0];
     expect(bot).toBeDefined();
-    expect(bot.command).toHaveBeenCalledTimes(18);
+    expect(bot.command).toHaveBeenCalledTimes(19);
     expect(bot.callbackQuery).toHaveBeenCalledTimes(2);
     expect(bot.catch).toHaveBeenCalledTimes(1);
     expect(bot.start).toHaveBeenCalledWith({ onStart: expect.any(Function) });

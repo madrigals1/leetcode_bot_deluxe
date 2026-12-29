@@ -7,6 +7,38 @@ import type { CommandArg } from "./types";
 import type { CommandOptions } from "./types";
 import type { ParsedArgs } from "./types";
 
+export type SolvedPeriodField =
+  | "solved_last_day"
+  | "solved_last_7_days"
+  | "solved_last_14_days"
+  | "solved_last_30_days"
+  | "solved_last_90_days"
+  | "solved_last_365_days";
+
+export interface ActivityPeriod {
+  key: string;
+  label: string;
+  field: SolvedPeriodField;
+}
+
+export const ACTIVITY_PERIODS: readonly ActivityPeriod[] = [
+  { key: "1d", label: "1 Day", field: "solved_last_day" },
+  { key: "7d", label: "7 Days", field: "solved_last_7_days" },
+  { key: "14d", label: "14 Days", field: "solved_last_14_days" },
+  { key: "30d", label: "30 Days", field: "solved_last_30_days" },
+  { key: "90d", label: "90 Days", field: "solved_last_90_days" },
+  { key: "365d", label: "1 Year", field: "solved_last_365_days" },
+];
+
+const PERIOD_ALIASES: Record<string, string> = {
+  "1y": "365d",
+};
+
+export function findActivityPeriod(input: string): ActivityPeriod | undefined {
+  const normalized = PERIOD_ALIASES[input] ?? input;
+  return ACTIVITY_PERIODS.find((p) => p.key === normalized);
+}
+
 export function buildExample(options: CommandOptions): string {
   const args = options.args ?? [];
   const placeholders = args.map((arg) => arg.name).join(" ");
