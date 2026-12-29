@@ -36,8 +36,8 @@ import {
 } from "./utils";
 
 const ACTIVITY_DATA_WARNING =
-  "<blockquote>⚠️ Daily stats tracking started on Oct 3, 2026. " +
-  "Periods longer than available history reflect data collected since then.</blockquote>";
+  "<blockquote>⚠️ Tracking started on Oct 3, 2026 — " +
+  "stats before this date aren't included.</blockquote>";
 
 export default class Commands {
   @command({ name: "start", description: "🚀 Start the bot" })
