@@ -4,6 +4,7 @@ import { alice, bob } from "../../tests/fixtures/users";
 import {
   buildCompareData,
   buildExample,
+  buildProblemsPieData,
   findActivityPeriod,
   parseArgs,
 } from "./utils";
@@ -124,5 +125,20 @@ describe("findActivityPeriod", () => {
 
   it("returns undefined for unknown periods", () => {
     expect(findActivityPeriod("2w")).toBeUndefined();
+  });
+});
+
+describe("buildProblemsPieData", () => {
+  it("builds difficulty slices and defaults missing stats to zero", () => {
+    expect(buildProblemsPieData(alice).sliceData).toEqual([
+      { sliceName: "Easy", sliceValue: 60, sliceColor: "#22c55e" },
+      { sliceName: "Medium", sliceValue: 45, sliceColor: "#eab308" },
+      { sliceName: "Hard", sliceValue: 15, sliceColor: "#ef4444" },
+    ]);
+    expect(buildProblemsPieData(bob).sliceData).toEqual([
+      { sliceName: "Easy", sliceValue: 0, sliceColor: "#22c55e" },
+      { sliceName: "Medium", sliceValue: 0, sliceColor: "#eab308" },
+      { sliceName: "Hard", sliceValue: 0, sliceColor: "#ef4444" },
+    ]);
   });
 });

@@ -1,11 +1,12 @@
+import type { InlineKeyboard } from "grammy";
 import { InvalidArgumentAmountError } from "@/errors";
+import { ChannelsService } from "@/services/backend";
 import type { User } from "@/services/backend";
-import type { CompareData } from "@/services/vizapi";
+import type { CompareData, PieData } from "@/services/vizapi";
+import { paginatedButtons } from "@/command/response/shortcuts";
 import { getDifficultyCount } from "@/utils/leetcode";
 import { stripEmojis } from "@/utils/format";
-import type { CommandArg } from "./types";
-import type { CommandOptions } from "./types";
-import type { ParsedArgs } from "./types";
+import type { CommandArg, CommandOptions, ParsedArgs } from "./types";
 
 export type SolvedPeriodField =
   | "solved_last_day"
@@ -102,4 +103,58 @@ export function buildCompareData(user1: User, user2: User): CompareData {
   };
 
   return { left: side(user1), right: side(user2) };
+}
+
+export function buildProblemsPieData(user: User): PieData {
+  const stats = user.data?.submitStats?.acSubmissionNum ?? [];
+
+  return {
+    title: `Problems solved by ${user.username}`,
+    sliceName: "Difficulty",
+    sliceValue: "Count",
+    sliceData: [
+      {
+        sliceName: "Easy",
+        sliceValue: getDifficultyCount(stats, "Easy"),
+        sliceColor: "#22c55e",
+      },
+      {
+        sliceName: "Medium",
+        sliceValue: getDifficultyCount(stats, "Medium"),
+        sliceColor: "#eab308",
+      },
+      {
+        sliceName: "Hard",
+        sliceValue: getDifficultyCount(stats, "Hard"),
+        sliceColor: "#ef4444",
+      },
+    ],
+    chartArea: {},
+    width: 600,
+    height: 400,
+  };
+}
+
+export function userPicker(
+  name: string,
+  text: string,
+  options?: {
+    toArgs?: (username: string) => string;
+    buttons?: InlineKeyboard;
+  },
+) {
+  const toArgs = options?.toArgs ?? ((username: string) => username);
+
+  return paginatedButtons({
+    name,
+    text,
+    fetchPage: (page, ctx) =>
+      ChannelsService.getUsersSimplified(ctx.chatId, page),
+    itemToButton: (item) => ({
+      text: item.user.username,
+      callback_data: `command:${name} ${toArgs(item.user.username)}`,
+    }),
+    buttonsPerRow: 2,
+    buttons: options?.buttons,
+  });
 }

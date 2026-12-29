@@ -9,7 +9,6 @@ import {
   AdminService,
 } from "@/services/backend";
 import { VizApiService } from "@/services/vizapi";
-import type { PieData } from "@/services/vizapi";
 import type { LbContext } from "@/utils/context";
 import {
   CML_EASY_POINTS,
@@ -24,7 +23,6 @@ import {
   buttons,
   editText,
   paginatedText,
-  paginatedButtons,
 } from "@/command/response/shortcuts";
 import { getDifficultyCount } from "@/utils/leetcode";
 import { boldUsername, escapeHtml, humanizeTimestamp } from "@/utils/format";
@@ -32,7 +30,9 @@ import { DataNotFoundError } from "@/errors";
 import {
   ACTIVITY_PERIODS,
   buildCompareData,
+  buildProblemsPieData,
   findActivityPeriod,
+  userPicker,
 } from "./utils";
 
 const ACTIVITY_DATA_WARNING =
@@ -165,17 +165,7 @@ export default class Commands {
       });
     }
 
-    return paginatedButtons({
-      name: "remove",
-      text: "Select a user to remove:",
-      fetchPage: (page, ctx) =>
-        ChannelsService.getUsersSimplified(ctx.chatId, page),
-      itemToButton: (item) => ({
-        text: item.user.username,
-        callback_data: `command:remove ${item.user.username}`,
-      }),
-      buttonsPerRow: 2,
-    });
+    return userPicker("remove", "Select a user to remove:");
   }
 
   @command({
@@ -388,17 +378,7 @@ export default class Commands {
       return buttons({ text: profileText, buttons: keyboard });
     }
 
-    return paginatedButtons({
-      name: "profile",
-      text: "Select a user to view their profile:",
-      fetchPage: (page, ctx) =>
-        ChannelsService.getUsersSimplified(ctx.chatId, page),
-      itemToButton: (item) => ({
-        text: item.user.username,
-        callback_data: `command:profile ${item.user.username}`,
-      }),
-      buttonsPerRow: 2,
-    });
+    return userPicker("profile", "Select a user to view their profile:");
   }
 
   @command({
@@ -425,17 +405,7 @@ export default class Commands {
       throw new DataNotFoundError("No avatar found.");
     }
 
-    return paginatedButtons({
-      name: "avatar",
-      text: "Select a user to view their avatar:",
-      fetchPage: (page, ctx) =>
-        ChannelsService.getUsersSimplified(ctx.chatId, page),
-      itemToButton: (item) => ({
-        text: item.user.username,
-        callback_data: `command:avatar ${item.user.username}`,
-      }),
-      buttonsPerRow: 2,
-    });
+    return userPicker("avatar", "Select a user to view their avatar:");
   }
 
   @command({
@@ -457,7 +427,7 @@ export default class Commands {
 
       const langText =
         `👨‍💻 Problems solved by ${boldUsername(user.username)} in:\n\n` +
-        stats
+        [...stats]
           .sort((a, b) => b.problemsSolved - a.problemsSolved)
           .map(
             (s) => `- <b>${escapeHtml(s.languageName)}</b> ${s.problemsSolved}`,
@@ -472,17 +442,10 @@ export default class Commands {
       return buttons({ text: langText, buttons: keyboard });
     }
 
-    return paginatedButtons({
-      name: "langstats",
-      text: "Select a user to view their language statistics:",
-      fetchPage: (page, ctx) =>
-        ChannelsService.getUsersSimplified(ctx.chatId, page),
-      itemToButton: (item) => ({
-        text: item.user.username,
-        callback_data: `command:langstats ${item.user.username}`,
-      }),
-      buttonsPerRow: 2,
-    });
+    return userPicker(
+      "langstats",
+      "Select a user to view their language statistics:",
+    );
   }
 
   @command({
@@ -518,17 +481,10 @@ export default class Commands {
       return photo({ photo: link, buttons: keyboard });
     }
 
-    return paginatedButtons({
-      name: "submissions",
-      text: "Select a user to view their submissions:",
-      fetchPage: (page, ctx) =>
-        ChannelsService.getUsersSimplified(ctx.chatId, page),
-      itemToButton: (item) => ({
-        text: item.user.username,
-        callback_data: `command:submissions ${item.user.username}`,
-      }),
-      buttonsPerRow: 2,
-    });
+    return userPicker(
+      "submissions",
+      "Select a user to view their submissions:",
+    );
   }
 
   @command({
@@ -542,38 +498,9 @@ export default class Commands {
         parsedArgs.username,
         ctx.chatId,
       );
-      const stats = user.data?.submitStats?.acSubmissionNum ?? [];
-
-      const getCount = (difficulty: string) =>
-        stats.find((s) => s.difficulty === difficulty)?.count ?? 0;
-
-      const pieData: PieData = {
-        title: `Problems solved by ${user.username}`,
-        sliceName: "Difficulty",
-        sliceValue: "Count",
-        sliceData: [
-          {
-            sliceName: "Easy",
-            sliceValue: getCount("Easy"),
-            sliceColor: "#22c55e",
-          },
-          {
-            sliceName: "Medium",
-            sliceValue: getCount("Medium"),
-            sliceColor: "#eab308",
-          },
-          {
-            sliceName: "Hard",
-            sliceValue: getCount("Hard"),
-            sliceColor: "#ef4444",
-          },
-        ],
-        chartArea: {},
-        width: 600,
-        height: 400,
-      };
-
-      const { link } = await VizApiService.generatePie(pieData);
+      const { link } = await VizApiService.generatePie(
+        buildProblemsPieData(user),
+      );
       const keyboard = new InlineKeyboard().text(
         "🔙 Back to problems",
         "command:problems",
@@ -581,17 +508,7 @@ export default class Commands {
       return photo({ photo: link, buttons: keyboard });
     }
 
-    return paginatedButtons({
-      name: "problems",
-      text: "Select a user to view their problems:",
-      fetchPage: (page, ctx) =>
-        ChannelsService.getUsersSimplified(ctx.chatId, page),
-      itemToButton: (item) => ({
-        text: item.user.username,
-        callback_data: `command:problems ${item.user.username}`,
-      }),
-      buttonsPerRow: 2,
-    });
+    return userPicker("problems", "Select a user to view their problems:");
   }
 
   @command({
@@ -618,33 +535,19 @@ export default class Commands {
     }
 
     if (parsedArgs.username1) {
-      return paginatedButtons({
-        name: "compare",
-        text: `Select second user to compare with ${boldUsername(parsedArgs.username1)}:`,
-        fetchPage: (page, ctx) =>
-          ChannelsService.getUsersSimplified(ctx.chatId, page),
-        itemToButton: (item) => ({
-          text: item.user.username,
-          callback_data: `command:compare ${parsedArgs.username1} ${item.user.username}`,
-        }),
-        buttonsPerRow: 2,
-        buttons: new InlineKeyboard().text(
-          "🔙 Back to compare",
-          "command:compare",
-        ),
-      });
+      return userPicker(
+        "compare",
+        `Select second user to compare with ${boldUsername(parsedArgs.username1)}:`,
+        {
+          toArgs: (username) => `${parsedArgs.username1} ${username}`,
+          buttons: new InlineKeyboard().text(
+            "🔙 Back to compare",
+            "command:compare",
+          ),
+        },
+      );
     }
 
-    return paginatedButtons({
-      name: "compare",
-      text: "Select first user to compare:",
-      fetchPage: (page, ctx) =>
-        ChannelsService.getUsersSimplified(ctx.chatId, page),
-      itemToButton: (item) => ({
-        text: item.user.username,
-        callback_data: `command:compare ${item.user.username}`,
-      }),
-      buttonsPerRow: 2,
-    });
+    return userPicker("compare", "Select first user to compare:");
   }
 }
