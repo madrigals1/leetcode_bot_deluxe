@@ -315,7 +315,9 @@ export default class Commands {
       const keyboard = new InlineKeyboard()
         .text("📝 Submissions", `command:submissions ${user.username}`)
         .text("📊 Problems", `command:problems ${user.username}`)
-        .text("🖼️ Avatar", `command:avatar ${user.username}`);
+        .text("🖼️ Avatar", `command:avatar ${user.username}`)
+        .row()
+        .text("🔙 Back to profiles", "command:profile");
 
       return buttons({ text: profileText, buttons: keyboard });
     }

@@ -293,6 +293,9 @@ describe("Commands", () => {
     expect(res.text).toContain("🔵 All - <b>120 / 200</b>");
     expect(res.text).toContain("🔷 Cumulative - <b>320.5</b>");
     expect(res.text).toContain("📈 Last 90 days - <b>42</b>");
+    expect(res.buttons?.inline_keyboard[1]).toEqual([
+      { text: "🔙 Back to profiles", callback_data: "command:profile" },
+    ]);
   });
 
   it("profile falls back to the username without a real name", async () => {
