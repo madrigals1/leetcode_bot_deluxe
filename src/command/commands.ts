@@ -35,6 +35,10 @@ import {
   findActivityPeriod,
 } from "./utils";
 
+const ACTIVITY_DATA_WARNING =
+  "<blockquote>⚠️ Daily stats tracking started on Oct 3, 2026. " +
+  "Periods longer than available history reflect data collected since then.</blockquote>";
+
 export default class Commands {
   @command({ name: "start", description: "🚀 Start the bot" })
   static start() {
@@ -310,7 +314,7 @@ export default class Commands {
 
       return paginatedText({
         name: `activity_${period.key}`,
-        header: `Activity — Last ${period.label}  📈`,
+        header: `Activity — Last ${period.label}  📈\n${ACTIVITY_DATA_WARNING}`,
         fetchPage: (page, ctx) =>
           ChannelsService.getUsersSimplified(
             ctx.chatId,
@@ -335,7 +339,7 @@ export default class Commands {
     });
 
     return buttons({
-      text: "📈 Select a period to view solved problems:",
+      text: `📈 Select a period to view solved problems:\n\n${ACTIVITY_DATA_WARNING}`,
       buttons: keyboard,
     });
   }

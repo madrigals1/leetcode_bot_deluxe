@@ -285,6 +285,7 @@ describe("Commands", () => {
     const res = Commands.activity(lb(), { period: "" }) as TextResponse;
     expect(res.type).toBe("text");
     expect(res.text).toContain("Select a period");
+    expect(res.text).toContain("Oct 3, 2026");
 
     const rows = res.buttons?.inline_keyboard ?? [];
     expect(rows).toHaveLength(2);
@@ -311,6 +312,7 @@ describe("Commands", () => {
     expect(res.type).toBe("paginatedText");
     expect(res.name).toBe("activity_30d");
     expect(res.header).toContain("Last 30 Days");
+    expect(res.header).toContain("Oct 3, 2026");
 
     await res.fetchPage(2, lb());
     expect(services.ChannelsService.getUsersSimplified).toHaveBeenCalledWith(
