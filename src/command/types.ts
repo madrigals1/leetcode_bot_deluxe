@@ -126,11 +126,8 @@ export interface RegisterPaginationCallbackOptions<T> {
     page: number,
     pageSize: number,
     reply: ReplyMethod,
-    buttonsPerRow?: number,
   ) => Promise<unknown>;
   defaultPageSize: number;
-  defaultButtonsPerRow?: number;
-  reply: ReplyMethod;
 }
 
 export type PaginationHandlerData = Omit<

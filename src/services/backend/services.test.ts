@@ -1,7 +1,6 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 import {
   AdminService,
-  AuthService,
   ChannelsService,
   ChannelUsersService,
   HealthCheckService,
@@ -245,41 +244,6 @@ describe("ChannelUsersService", () => {
     await expect(ChannelUsersService.rank(5, "tgbot")).rejects.toBeInstanceOf(
       TelegramUserHasNoTrackError,
     );
-  });
-});
-
-describe("AuthService", () => {
-  it("logs in", async () => {
-    const { calls } = mockBackendFetch(() =>
-      jsonResponse(200, { message: "ok" }),
-    );
-    await AuthService.login("user", "pass");
-    const call = calls.find((c) => c.url.endsWith("/api/v1/auth/login/"));
-    expect(call?.init?.method).toBe("POST");
-    expect(JSON.parse(String(call?.init?.body))).toEqual({
-      username: "user",
-      password: "pass",
-    });
-  });
-
-  it("logs out with a refresh token", async () => {
-    const { calls } = mockBackendFetch(() =>
-      jsonResponse(200, { message: "ok" }),
-    );
-    await AuthService.logout("rt");
-    const call = calls.find((c) => c.url.endsWith("/api/v1/auth/logout/"));
-    expect(JSON.parse(String(call?.init?.body))).toEqual({
-      refresh_token: "rt",
-    });
-  });
-
-  it("logs out everywhere", async () => {
-    const { calls } = mockBackendFetch(() =>
-      jsonResponse(200, { message: "ok" }),
-    );
-    await AuthService.logoutAll();
-    const call = calls.find((c) => c.url.endsWith("/api/v1/auth/logout/"));
-    expect(JSON.parse(String(call?.init?.body))).toEqual({ logout_all: true });
   });
 });
 

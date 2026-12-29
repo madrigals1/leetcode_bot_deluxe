@@ -1,3 +1,4 @@
+import type { InlineKeyboardButton } from "grammy/types";
 import type { PaginatedResponse } from "@/services/backend/types";
 import type { LbContext } from "@/utils/context";
 import { DataNotFoundError } from "@/errors";
@@ -49,8 +50,6 @@ export async function renderFirstButtonsPage<T>({
     fetchPage: response.fetchPage,
     renderPage: renderButtonsPageWithResponse,
     defaultPageSize: pageSize,
-    defaultButtonsPerRow: buttonsPerRow,
-    reply,
   });
 
   return renderButtonsPageWithResponse(lbCtx, data, 1, pageSize, reply);
@@ -69,7 +68,7 @@ function renderButtonsPage<T>({
   const hasNext = page < total;
 
   const buttons = data.results.map(response.itemToButton);
-  const rows: import("grammy/types").InlineKeyboardButton[][] = [];
+  const rows: InlineKeyboardButton[][] = [];
 
   for (let i = 0; i < buttons.length; i += buttonsPerRow) {
     rows.push(buttons.slice(i, i + buttonsPerRow));

@@ -26,6 +26,7 @@ import {
 } from "@/command/response/shortcuts";
 import { getDifficultyCount } from "@/utils/leetcode";
 import { boldUsername, escapeHtml, humanizeTimestamp } from "@/utils/format";
+import { isOwnerOrPrivate, isSuperAdmin } from "@/utils/chat";
 import { DataNotFoundError } from "@/errors";
 import {
   ACTIVITY_PERIODS,
@@ -48,9 +49,13 @@ export default class Commands {
   }
 
   @command({ name: "commands", description: "❓ Show this help message" })
-  static commands() {
+  static async commands(ctx: LbContext) {
+    const canSeeAdmin =
+      isSuperAdmin(ctx.ctx) || (await isOwnerOrPrivate(ctx.ctx));
     const commands = CommandRegistry.getAll()
-      .filter((cmd) => !cmd.requiresSuperAdmin)
+      .filter(
+        (cmd) => !cmd.requiresSuperAdmin && (!cmd.requiresAdmin || canSeeAdmin),
+      )
       .map((cmd) => `${cmd.description} - <b>/${cmd.name}</b>`)
       .join("\n");
     return text(`Available commands:\n\n${commands}`);

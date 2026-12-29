@@ -82,7 +82,6 @@ describe("pagination utils", () => {
       fetchPage: vi.fn(),
       renderPage: vi.fn(),
       defaultPageSize: 5,
-      reply: vi.fn(),
     });
 
     expect(registerSpy).toHaveBeenCalledWith(

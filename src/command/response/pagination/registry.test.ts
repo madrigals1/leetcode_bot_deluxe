@@ -33,7 +33,6 @@ function registerHandler(name: string, chatId = 123) {
     fetchPage,
     renderPage,
     defaultPageSize: 10,
-    defaultButtonsPerRow: 2,
   } as never);
 
   return { fetchPage, renderPage };

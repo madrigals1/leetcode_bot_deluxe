@@ -7,14 +7,6 @@ export interface PaginatedResponse<T> {
   results: T[];
 }
 
-// ── Auth types ──
-
-export interface LoginResponse {
-  message: string;
-  user: { id: number; url: string; username: string };
-  tokens: { refresh: string; access: string };
-}
-
 // ── User types ──
 
 export interface Submission {

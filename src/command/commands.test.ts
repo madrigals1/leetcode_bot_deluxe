@@ -107,12 +107,26 @@ describe("Commands", () => {
     expect(res.text).toContain("Welcome to the LeetCode BOT.");
   });
 
-  it("commands", async () => {
-    const res = (await Commands.commands()) as TextResponse;
+  it("commands includes admin commands for private chats and admins", async () => {
+    const res = (await Commands.commands(lb())) as TextResponse;
     expect(res.text).toContain("- <b>/start</b>");
     expect(res.text).toContain("- <b>/track</b>");
+    expect(res.text).toContain("- <b>/remove</b>");
+    expect(res.text).toContain("- <b>/chatid</b>");
     expect(res.text).not.toContain("/botfather");
     expect(res.text).not.toContain("superadmin");
+  });
+
+  it("commands hides admin commands from regular group members", async () => {
+    const groupCtx = makeFakeContext({
+      chatType: "supergroup",
+      memberStatus: "member",
+    });
+    const res = (await Commands.commands(lb(groupCtx))) as TextResponse;
+    expect(res.text).toContain("- <b>/start</b>");
+    expect(res.text).not.toContain("/remove");
+    expect(res.text).not.toContain("/chatid");
+    expect(res.text).not.toContain("/botfather");
   });
 
   it("botfather", async () => {

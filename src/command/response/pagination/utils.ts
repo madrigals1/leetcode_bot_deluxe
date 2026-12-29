@@ -55,14 +55,10 @@ export function registerPaginationCallback<T>({
   fetchPage,
   renderPage,
   defaultPageSize,
-  defaultButtonsPerRow,
-  reply,
 }: RegisterPaginationCallbackOptions<T>) {
   PaginationRegistry.registerHandler(chatId, name, {
     fetchPage,
     renderPage,
     defaultPageSize,
-    defaultButtonsPerRow,
-    reply,
   } as PaginationHandlerData);
 }

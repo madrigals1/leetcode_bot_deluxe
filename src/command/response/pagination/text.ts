@@ -40,7 +40,6 @@ export async function renderFirstPage<T>({
     fetchPage: response.fetchPage,
     renderPage: renderPageWithResponse,
     defaultPageSize: pageSize,
-    reply,
   });
 
   return renderPageWithResponse(lbCtx, data, 1, pageSize, reply);

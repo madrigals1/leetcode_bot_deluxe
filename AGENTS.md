@@ -176,28 +176,19 @@ HTTP errors as `VizApiError` (`src/errors/index.ts`, carries `status`),
 `langstats` empty guard (throws `DataNotFoundError` like `submissions`),
 `CommandRegistry.bot!`/`CallbackRegistry.bot!` (the `@RequireBot` decorator is
 gone — each registry narrows via a private `requireBot()` and passes the bot
-down, so the type system can see the guard), and the
-`import { LbContext }` → `import type` nit in `command/types.ts`. Work
-through the remaining items one at a time:
+down, so the type system can see the guard), the `import { LbContext }` →
+`import type` nit in `command/types.ts`, Prometheus `path` label normalization
+(`normalizeMetricPath` in `src/utils/http.ts`), per-request timeouts (`120s`
+on `/refresh`), single `401` JWT retry in `ApiService`, scoped non-mutating
+HTML `parse_mode` middleware (`src/index.ts`), unified callback/pagination error
+logging and `answerCallbackQuery` alerts, bounded LRU `PaginationRegistry` with
+expired-list alerts, `userPicker`/`buildProblemsPieData` extraction in
+`src/command/utils.ts`, dead code cleanup (`AuthService`, unused `reply` /
+`defaultButtonsPerRow` in pagination), and filtering `requiresAdmin` commands
+from non-admins in `/commands`. Remaining items:
 
-1. **`parseArgs` lowercases every arg** (`src/command/utils.ts:32`), including
-   usernames sent to the backend. Verify the backend treats `Username` and
-   `username` the same; otherwise `/track Alice` then `/remove Alice` won't match.
-2. **HTML parse-mode middleware mutates every API payload** (`src/index.ts:30`)
-   — including methods that don't accept `parse_mode` (`answerCallbackQuery`,
-   `getChatMember`, `deleteMessage`); relies on Telegram ignoring unknown params
-   and throws if a payload is frozen. Scope to parse_mode-capable methods.
-3. **Callback error path double-handling.** `callback/decorator.ts:22` and
-   `callback/registry.ts:46` both catch and call `ctx.editMessageText` — which
-   itself fails on stale/media messages. Route the final fallback through
-   `answerCallbackQuery` instead.
-4. **Duplicate paginated pickers.** `remove`, `profile`, `avatar`, `langstats`,
-   `submissions`, `problems`, `compare` repeat the same `paginatedButtons`
-   boilerplate in `commands.ts`. Extract a `userPicker(name, text, argTransform)`.
-5. **Dead code & nits.** Remove `reply` from `PaginationHandlerData` (stored,
-   never read — `command/types.ts:117`); delete unused `AuthService`
-   (`auth_service.ts`, exported but never called); add exhaustive `default`
-   branches to both response dispatchers.
-6. **`/commands` & `/botfather` leak admin commands.** Help filters only
-   `requiresSuperAdmin` (`commands.ts:41,54`); `/remove` and `/chatid` are
-   listed for users who can't run them. Filter `requiresAdmin` too.
+1. **`parseArgs` lowercases every arg** (`src/command/utils.ts`), including
+   usernames sent to the backend. Backend enforces lowercase usernames on save,
+   keeping lookups consistent.
+2. **Exhaustive `default` branches** in `command/response/dispatch.ts` and
+   `callback/response/dispatch.ts` (optional compile-time `never` guard).

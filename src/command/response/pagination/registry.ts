@@ -69,7 +69,6 @@ export class PaginationRegistry {
           page,
           data.defaultPageSize,
           editReply,
-          data.defaultButtonsPerRow,
         );
         await ctx.answerCallbackQuery();
       } catch (error) {
