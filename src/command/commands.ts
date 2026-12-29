@@ -147,9 +147,14 @@ export default class Commands {
   static async remove(ctx: LbContext, parsedArgs: ParsedArgs) {
     if (parsedArgs.username) {
       await UsersService.removeFromChannel(parsedArgs.username, ctx.chatId);
-      return successText(
-        `User ${boldUsername(parsedArgs.username)} was successfully removed.`,
+      const keyboard = new InlineKeyboard().text(
+        "🔙 Back to remove",
+        "command:remove",
       );
+      return buttons({
+        text: `✅ User ${boldUsername(parsedArgs.username)} was successfully removed.`,
+        buttons: keyboard,
+      });
     }
 
     return paginatedButtons({
@@ -349,7 +354,11 @@ export default class Commands {
       const avatarUrl = user.data?.profile?.userAvatar;
 
       if (avatarUrl) {
-        return photo({ photo: avatarUrl });
+        const keyboard = new InlineKeyboard().text(
+          "🔙 Back to avatars",
+          "command:avatar",
+        );
+        return photo({ photo: avatarUrl, buttons: keyboard });
       }
 
       throw new DataNotFoundError("No avatar found.");
@@ -394,7 +403,12 @@ export default class Commands {
           )
           .join("\n");
 
-      return text(langText);
+      const keyboard = new InlineKeyboard().text(
+        "🔙 Back to langstats",
+        "command:langstats",
+      );
+
+      return buttons({ text: langText, buttons: keyboard });
     }
 
     return paginatedButtons({
@@ -435,8 +449,12 @@ export default class Commands {
       }));
 
       const { link } = await VizApiService.generateTable(table);
+      const keyboard = new InlineKeyboard().text(
+        "🔙 Back to submissions",
+        "command:submissions",
+      );
 
-      return photo({ photo: link });
+      return photo({ photo: link, buttons: keyboard });
     }
 
     return paginatedButtons({
@@ -495,7 +513,11 @@ export default class Commands {
       };
 
       const { link } = await VizApiService.generatePie(pieData);
-      return photo({ photo: link });
+      const keyboard = new InlineKeyboard().text(
+        "🔙 Back to problems",
+        "command:problems",
+      );
+      return photo({ photo: link, buttons: keyboard });
     }
 
     return paginatedButtons({
@@ -527,7 +549,11 @@ export default class Commands {
       ]);
       const data = buildCompareData(user1, user2);
       const { link } = await VizApiService.generateCompare(data);
-      return photo({ photo: link });
+      const keyboard = new InlineKeyboard().text(
+        "🔙 Back to compare",
+        "command:compare",
+      );
+      return photo({ photo: link, buttons: keyboard });
     }
 
     if (parsedArgs.username1) {
@@ -541,6 +567,10 @@ export default class Commands {
           callback_data: `command:compare ${parsedArgs.username1} ${item.user.username}`,
         }),
         buttonsPerRow: 2,
+        buttons: new InlineKeyboard().text(
+          "🔙 Back to compare",
+          "command:compare",
+        ),
       });
     }
 

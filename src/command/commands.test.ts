@@ -178,6 +178,9 @@ describe("Commands", () => {
       username: "bob",
     })) as TextResponse;
     expect(res.text).toBe('✅ User <b>"bob"</b> was successfully removed.');
+    expect(res.buttons?.inline_keyboard[0]).toEqual([
+      { text: "🔙 Back to remove", callback_data: "command:remove" },
+    ]);
     expect(services.UsersService.removeFromChannel).toHaveBeenCalledWith(
       "bob",
       123,
@@ -326,6 +329,9 @@ describe("Commands", () => {
     })) as PhotoResponse;
     expect(res.type).toBe("photo");
     expect(res.photo).toBe("https://avatar.example/alice.png");
+    expect(res.buttons?.inline_keyboard[0]).toEqual([
+      { text: "🔙 Back to avatars", callback_data: "command:avatar" },
+    ]);
   });
 
   it("avatar without an avatar URL", async () => {
@@ -353,6 +359,9 @@ describe("Commands", () => {
     })) as TextResponse;
     expect(res.text).toContain('<b>"alice"</b>');
     expect(res.text.indexOf("Python3")).toBeLessThan(res.text.indexOf("SQL"));
+    expect(res.buttons?.inline_keyboard[0]).toEqual([
+      { text: "🔙 Back to langstats", callback_data: "command:langstats" },
+    ]);
   });
 
   it("langstats throws DataNotFoundError when there are no stats", async () => {
@@ -383,6 +392,9 @@ describe("Commands", () => {
     })) as PhotoResponse;
     expect(res.type).toBe("photo");
     expect(res.photo).toBe("https://img/table");
+    expect(res.buttons?.inline_keyboard[0]).toEqual([
+      { text: "🔙 Back to submissions", callback_data: "command:submissions" },
+    ]);
     expect(services.VizApiService.generateTable).toHaveBeenCalledWith([
       {
         Name: "Two Sum",
@@ -428,6 +440,9 @@ describe("Commands", () => {
     })) as PhotoResponse;
     expect(res.type).toBe("photo");
     expect(res.photo).toBe("https://img/pie");
+    expect(res.buttons?.inline_keyboard[0]).toEqual([
+      { text: "🔙 Back to problems", callback_data: "command:problems" },
+    ]);
     expect(services.VizApiService.generatePie).toHaveBeenCalledWith(
       expect.objectContaining({
         title: "Problems solved by alice",
@@ -459,6 +474,9 @@ describe("Commands", () => {
     })) as PhotoResponse;
     expect(res.type).toBe("photo");
     expect(res.photo).toBe("https://img/compare");
+    expect(res.buttons?.inline_keyboard[0]).toEqual([
+      { text: "🔙 Back to compare", callback_data: "command:compare" },
+    ]);
     expect(
       services.ChannelUsersService.getUserInChannel,
     ).toHaveBeenNthCalledWith(1, "alice", 123);
@@ -488,6 +506,9 @@ describe("Commands", () => {
       text: "bob",
       callback_data: "command:compare alice bob",
     });
+    expect(res.buttons?.inline_keyboard[0]).toEqual([
+      { text: "🔙 Back to compare", callback_data: "command:compare" },
+    ]);
   });
 
   it("compare without usernames asks for the first", async () => {
@@ -700,7 +721,11 @@ describe("Commands", () => {
       "https://avatar.example/alice.png",
       {
         caption: undefined,
-        reply_markup: undefined,
+        reply_markup: expect.objectContaining({
+          inline_keyboard: [
+            [{ text: "🔙 Back to avatars", callback_data: "command:avatar" }],
+          ],
+        }),
       },
     );
   });

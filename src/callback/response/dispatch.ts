@@ -10,8 +10,12 @@ export async function dispatchCallbackResponse(
   lbCtx: LbContext,
   response: CallbackResponse,
 ) {
+  const callbackMessage = lbCtx.ctx.callbackQuery?.message;
+  const isPhotoMessage = Boolean(callbackMessage && "photo" in callbackMessage);
   const editReply = (text: string, options?: object) =>
-    lbCtx.editMessageText(text, options);
+    isPhotoMessage
+      ? lbCtx.reply(text, options)
+      : lbCtx.editMessageText(text, options);
   const editPhoto = (photo: string, options?: object) =>
     lbCtx.editPhoto(photo, options);
 

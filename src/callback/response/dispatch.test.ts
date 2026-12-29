@@ -114,4 +114,48 @@ describe("dispatchCallbackResponse", () => {
       }),
     ).rejects.toThrow("You don't have permission to use this command.");
   });
+
+  it("replies with a new message when redirecting to text from a photo message", async () => {
+    const lb = makeLb();
+    Object.assign(lb.ctx, {
+      callbackQuery: { message: { photo: [{ file_id: "p1" }] } },
+    });
+    const { name } = registerDemo({});
+
+    await dispatchCallbackResponse(lb, {
+      type: "commandRedirect",
+      command: name,
+    });
+
+    const ctx = lb.ctx as unknown as {
+      reply: ReturnType<typeof vi.fn>;
+      editMessageText: ReturnType<typeof vi.fn>;
+    };
+    expect(ctx.reply).toHaveBeenCalledWith("done", {
+      reply_markup: undefined,
+    });
+    expect(ctx.editMessageText).not.toHaveBeenCalled();
+  });
+
+  it("edits in place when redirecting to text from a text message", async () => {
+    const lb = makeLb();
+    Object.assign(lb.ctx, {
+      callbackQuery: { message: { text: "previous" } },
+    });
+    const { name } = registerDemo({});
+
+    await dispatchCallbackResponse(lb, {
+      type: "commandRedirect",
+      command: name,
+    });
+
+    const ctx = lb.ctx as unknown as {
+      reply: ReturnType<typeof vi.fn>;
+      editMessageText: ReturnType<typeof vi.fn>;
+    };
+    expect(ctx.editMessageText).toHaveBeenCalledWith("done", {
+      reply_markup: undefined,
+    });
+    expect(ctx.reply).not.toHaveBeenCalled();
+  });
 });
