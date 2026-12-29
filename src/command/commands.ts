@@ -308,7 +308,8 @@ export default class Commands {
         `🟡 Medium - <b>${getDifficultyCount(solved, "Medium")}</b>\n` +
         `🔴 Hard - <b>${getDifficultyCount(solved, "Hard")}</b>\n` +
         `🔵 All - <b>${getDifficultyCount(solved, "All")} / ${getDifficultyCount(total, "All")}</b>\n` +
-        `🔷 Cumulative - <b>${user.solved_cml}</b>\n\n` +
+        `🔷 Cumulative - <b>${user.solved_cml}</b>\n` +
+        `📈 Last 90 days - <b>${user.solved_last_90_days ?? 0}</b>\n\n` +
         `🕐 Last refreshed: <b>${humanizeTimestamp(user.updated_at)}</b>`;
 
       const keyboard = new InlineKeyboard()

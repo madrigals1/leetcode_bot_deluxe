@@ -6,6 +6,7 @@ export const alice: User = {
   username: "alice",
   solved: 120,
   solved_cml: 320.5,
+  solved_last_90_days: 42,
   data: {
     profile: {
       realName: "Alice A",

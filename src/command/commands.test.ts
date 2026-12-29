@@ -292,6 +292,7 @@ describe("Commands", () => {
     expect(res.text).toContain("🔴 Hard - <b>15</b>");
     expect(res.text).toContain("🔵 All - <b>120 / 200</b>");
     expect(res.text).toContain("🔷 Cumulative - <b>320.5</b>");
+    expect(res.text).toContain("📈 Last 90 days - <b>42</b>");
   });
 
   it("profile falls back to the username without a real name", async () => {
@@ -301,6 +302,7 @@ describe("Commands", () => {
       username: "bob",
     })) as TextResponse;
     expect(res.text).toContain("bob");
+    expect(res.text).toContain("📈 Last 90 days - <b>0</b>");
   });
 
   it("profile without a username shows a picker", async () => {
