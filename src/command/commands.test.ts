@@ -396,9 +396,7 @@ describe("Commands", () => {
     expect(res.text).toContain("🔵 All - <b>120 / 200</b>");
     expect(res.text).toContain("🔷 Cumulative - <b>320.5</b>");
     expect(res.text).toContain("📈 Last 90 days - <b>42</b>");
-    expect(res.text).toContain(
-      "📅 Active days in the last 90 days: <b>64 / 90</b>",
-    );
+    expect(res.text).toContain("📅 Active days (Last 90D): <b>64 / 90</b>");
     expect(res.buttons?.inline_keyboard).toEqual([
       [
         { text: "📝 Submissions", callback_data: "command:submissions alice" },
@@ -421,9 +419,7 @@ describe("Commands", () => {
     })) as TextResponse;
     expect(res.text).toContain("bob");
     expect(res.text).toContain("📈 Last 90 days - <b>0</b>");
-    expect(res.text).toContain(
-      "📅 Active days in the last 90 days: <b>0 / 90</b>",
-    );
+    expect(res.text).toContain("📅 Active days (Last 90D): <b>0 / 90</b>");
   });
 
   it("profile without a username shows a picker", async () => {

@@ -371,7 +371,7 @@ export default class Commands {
         `🔵 All - <b>${getDifficultyCount(solved, "All")} / ${getDifficultyCount(total, "All")}</b>\n` +
         `🔷 Cumulative - <b>${user.solved_cml}</b>\n` +
         `📈 Last 90 days - <b>${user.solved_last_90_days ?? 0}</b>\n\n` +
-        `📅 Active days in the last 90 days: <b>${user.active_days_last_90 ?? 0} / 90</b>\n` +
+        `📅 Active days (Last 90D): <b>${user.active_days_last_90 ?? 0} / 90</b>\n` +
         `🕐 Last refreshed: <b>${humanizeTimestamp(user.updated_at)}</b>`;
 
       const keyboard = new InlineKeyboard()
