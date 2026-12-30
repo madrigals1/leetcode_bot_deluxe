@@ -10,12 +10,7 @@ import {
 } from "@/services/backend";
 import { VizApiService } from "@/services/vizapi";
 import type { LbContext } from "@/utils/context";
-import {
-  CML_EASY_POINTS,
-  CML_MEDIUM_POINTS,
-  CML_HARD_POINTS,
-  SUPER_ADMIN_TELEGRAM_USERNAMES,
-} from "@/constants";
+import { SUPER_ADMIN_TELEGRAM_USERNAMES } from "@/constants";
 import {
   text,
   successText,
@@ -24,10 +19,19 @@ import {
   editText,
   paginatedText,
 } from "@/command/response/shortcuts";
-import { getDifficultyCount } from "@/utils/leetcode";
-import { boldUsername, escapeHtml, humanizeTimestamp } from "@/utils/format";
+import { boldUsername } from "@/utils/format";
+import { html } from "@/utils/html";
 import { isOwnerOrPrivate, isSuperAdmin } from "@/utils/chat";
 import { DataNotFoundError } from "@/errors";
+import {
+  formatActivityHeader,
+  formatActivityPickerText,
+  formatLangStats,
+  formatMyRank,
+  formatProfile,
+  formatRatingCmlHeader,
+  formatSuperadmin,
+} from "./messages";
 import {
   ACTIVITY_PERIODS,
   buildCompareData,
@@ -35,10 +39,6 @@ import {
   findActivityPeriod,
   userPicker,
 } from "./utils";
-
-const ACTIVITY_DATA_WARNING =
-  "<blockquote>⚠️ Tracking started on Oct 3, 2026.\n" +
-  "Stats before this date aren't included.</blockquote>";
 
 export default class Commands {
   @command({ name: "start", description: "🚀 Start the bot" })
@@ -90,42 +90,18 @@ export default class Commands {
       ChannelsService.getUsersSimplified(ctx.chatId),
       AdminService.getData(),
     ]);
-    const superAdmins = SUPER_ADMIN_TELEGRAM_USERNAMES.map(
-      (username) => `- <b>${username}</b>`,
-    ).join("\n");
-
-    const stats = [
-      ["Total users", adminData.total_users],
-      ["Total channels", adminData.total_channels],
-      ["Total channel users", adminData.total_channel_users],
-      ["Total tracks", adminData.total_tracks],
-      ["Total subscriptions", adminData.total_subscriptions],
-      ["Total contests", adminData.total_contests],
-      ["Total contest notifications", adminData.total_contest_notifications],
-    ]
-      .map(([label, value]) => `- ${label}: <b>${value}</b>`)
-      .join("\n");
-
-    const jobs = adminData.scheduled_jobs
-      .map(
-        (job) =>
-          `- <b>${job.id}</b> — next run: <code>${humanizeTimestamp(job.next_run_at)}</code>`,
-      )
-      .join("\n");
 
     const keyboard = new InlineKeyboard()
       .text("🤖 BotFather", "command:botfather")
       .text("💬 Chat ID", "command:chatid");
 
     return buttons({
-      text:
-        `🛡️ <b>Superadmins:</b>\n${superAdmins}\n\n` +
-        `💬 Channel ID: <code>${ctx.chatId}</code>\n` +
-        `👥 Users in channel: <b>${count}</b>\n\n` +
-        `📊 <b>Statistics:</b>\n${stats}\n\n` +
-        `👤 Oldest updated: <b>${escapeHtml(adminData.oldest_updated_user ?? "-")}</b>\n` +
-        `🕐 At: <code>${humanizeTimestamp(adminData.oldest_updated_at)}</code>\n\n` +
-        `⏰ <b>Scheduled jobs:</b>\n${jobs}`,
+      text: formatSuperadmin(
+        ctx.chatId,
+        count,
+        adminData,
+        SUPER_ADMIN_TELEGRAM_USERNAMES,
+      ),
       buttons: keyboard,
     });
   }
@@ -209,49 +185,11 @@ export default class Commands {
 
   @command({ name: "myrank", description: "🏆 Show your channel ranking" })
   static async myrank(ctx: LbContext) {
-    const {
-      leetcode_username,
-      solved,
-      solved_cml,
-      placement,
-      nearest_above,
-      solved_to_next,
-      last_refreshed,
-    } = await ChannelUsersService.rank(ctx.chatId, ctx.telegramUsername);
-
-    const parts = [`Placement: <b>#${placement}</b> 🏆`];
-
-    if (leetcode_username) {
-      parts.push(`Username: <b>${escapeHtml(leetcode_username)}</b>`);
-    }
-
-    if (solved !== undefined && solved_cml !== undefined) {
-      parts.push(`Solved: <b>${solved}</b> (${solved_cml} cumulative)`);
-    }
-
-    if (last_refreshed) {
-      parts.push(
-        `🕐 Last refreshed: <b>${humanizeTimestamp(last_refreshed)}</b>`,
-      );
-    }
-
-    if (nearest_above) {
-      parts.push(
-        `\n⬆️ User ahead: <b>${escapeHtml(nearest_above.username)}</b> — ` +
-          `<b>${nearest_above.solved}</b> solved (${nearest_above.solved_cml} cumulative)`,
-      );
-    }
-
-    if (solved_to_next !== undefined) {
-      parts.push(`\n🎯 Problems needed to advance: <b>${solved_to_next}</b>`);
-    }
-
-    parts.push(
-      `\n<blockquote>💡 You can change your tracked username with: ` +
-        "<b>/track username</b>.</blockquote>",
+    const rank = await ChannelUsersService.rank(
+      ctx.chatId,
+      ctx.telegramUsername,
     );
-
-    return text(parts.join("\n"));
+    return text(formatMyRank(rank));
   }
 
   @command({ name: "rating", description: "🏆 Show rating leaderboard" })
@@ -262,7 +200,7 @@ export default class Commands {
       fetchPage: (page, ctx) =>
         ChannelsService.getUsersSimplified(ctx.chatId, page),
       formatItem: (item, i) =>
-        `${i + 1}. <b>${escapeHtml(item.user.username)}</b> ${item.user.solved}`,
+        html`${i + 1}. <b>${item.user.username}</b> ${item.user.solved}`,
       buttons: new InlineKeyboard().text(
         "🔥 Cumulative rating",
         "command:rating_cml",
@@ -277,11 +215,7 @@ export default class Commands {
   static ratingCml() {
     return paginatedText({
       name: "rating_cml",
-      header:
-        "Cumulative Rating  🔥\n" +
-        `🟢 Easy - ${CML_EASY_POINTS} points\n` +
-        `🟡 Medium - ${CML_MEDIUM_POINTS} points\n` +
-        `🔴 Hard - ${CML_HARD_POINTS} points`,
+      header: formatRatingCmlHeader(),
       fetchPage: (page, ctx) =>
         ChannelsService.getUsersSimplified(
           ctx.chatId,
@@ -289,7 +223,7 @@ export default class Commands {
           "-user__solved_cml",
         ),
       formatItem: (item, i) =>
-        `${i + 1}. <b>${escapeHtml(item.user.username)}</b> ${item.user.solved_cml}`,
+        html`${i + 1}. <b>${item.user.username}</b> ${item.user.solved_cml}`,
       buttons: new InlineKeyboard().text("🏆 Regular rating", "command:rating"),
     });
   }
@@ -309,7 +243,7 @@ export default class Commands {
 
       return paginatedText({
         name: `activity_${period.key}`,
-        header: `Activity - Last ${period.label}  📈\n${ACTIVITY_DATA_WARNING}`,
+        header: formatActivityHeader(period.label),
         fetchPage: (page, ctx) =>
           ChannelsService.getUsersSimplified(
             ctx.chatId,
@@ -317,7 +251,7 @@ export default class Commands {
             `-user__${period.field},-user__solved`,
           ),
         formatItem: (item, i) =>
-          `${i + 1}. <b>${escapeHtml(item.user.username)}</b> ${item.user[period.field] ?? 0}`,
+          html`${i + 1}. <b>${item.user.username}</b> ${item.user[period.field] ?? 0}`,
         buttons: new InlineKeyboard().text(
           "🔙 Change period",
           "command:activity",
@@ -334,7 +268,7 @@ export default class Commands {
     });
 
     return buttons({
-      text: `📈 Select a period to view solved problems:\n\n${ACTIVITY_DATA_WARNING}`,
+      text: formatActivityPickerText(),
       buttons: keyboard,
     });
   }
@@ -358,21 +292,6 @@ export default class Commands {
         parsedArgs.username,
         ctx.chatId,
       );
-      const name = user.data?.profile?.realName ?? user.username;
-      const solved = user.data?.submitStats?.acSubmissionNum ?? [];
-      const total = user.data?.submitStats?.totalSubmissionNum ?? [];
-
-      const profileText =
-        `<b>${escapeHtml(name)}</b> - https://leetcode.com/${user.username}\n\n` +
-        "Solved Problems:\n" +
-        `🟢 Easy - <b>${getDifficultyCount(solved, "Easy")}</b>\n` +
-        `🟡 Medium - <b>${getDifficultyCount(solved, "Medium")}</b>\n` +
-        `🔴 Hard - <b>${getDifficultyCount(solved, "Hard")}</b>\n` +
-        `🔵 All - <b>${getDifficultyCount(solved, "All")} / ${getDifficultyCount(total, "All")}</b>\n` +
-        `🔷 Cumulative - <b>${user.solved_cml}</b>\n` +
-        `📈 Last 90 days - <b>${user.solved_last_90_days ?? 0}</b>\n\n` +
-        `📅 Active days (Last 90D): <b>${user.active_days_last_90 ?? 0} / 90</b>\n` +
-        `🕐 Last refreshed: <b>${humanizeTimestamp(user.updated_at)}</b>`;
 
       const keyboard = new InlineKeyboard()
         .text("📝 Submissions", `command:submissions ${user.username}`)
@@ -384,7 +303,7 @@ export default class Commands {
         .row()
         .text("🔙 Back to profiles", "command:profile");
 
-      return buttons({ text: profileText, buttons: keyboard });
+      return buttons({ text: formatProfile(user), buttons: keyboard });
     }
 
     return userPicker("profile", "Select a user to view their profile:");
@@ -434,21 +353,15 @@ export default class Commands {
         throw new DataNotFoundError();
       }
 
-      const langText =
-        `👨‍💻 Problems solved by ${boldUsername(user.username)} in:\n\n` +
-        [...stats]
-          .sort((a, b) => b.problemsSolved - a.problemsSolved)
-          .map(
-            (s) => `- <b>${escapeHtml(s.languageName)}</b> ${s.problemsSolved}`,
-          )
-          .join("\n");
-
       const keyboard = new InlineKeyboard().text(
         "🔙 Back to langstats",
         "command:langstats",
       );
 
-      return buttons({ text: langText, buttons: keyboard });
+      return buttons({
+        text: formatLangStats(user.username, stats),
+        buttons: keyboard,
+      });
     }
 
     return userPicker(
