@@ -98,6 +98,9 @@ export function buildCompareData(user1: User, user2: User): CompareData {
         { name: "Easy", value: getDifficultyCount(stats, "Easy") },
         { name: "Medium", value: getDifficultyCount(stats, "Medium") },
         { name: "Hard", value: getDifficultyCount(stats, "Hard") },
+        { name: "Last 30 Days", value: u.solved_last_30_days ?? 0 },
+        { name: "Last 90 Days", value: u.solved_last_90_days ?? 0 },
+        { name: "Active Days (90D)", value: u.active_days_last_90 ?? 0 },
       ],
     };
   };

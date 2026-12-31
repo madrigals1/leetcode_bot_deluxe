@@ -97,6 +97,9 @@ describe("buildCompareData", () => {
       { name: "Easy", value: 60 },
       { name: "Medium", value: 45 },
       { name: "Hard", value: 15 },
+      { name: "Last 30 Days", value: 15 },
+      { name: "Last 90 Days", value: 42 },
+      { name: "Active Days (90D)", value: 64 },
     ]);
   });
 
@@ -111,6 +114,9 @@ describe("buildCompareData", () => {
       { name: "Easy", value: 0 },
       { name: "Medium", value: 0 },
       { name: "Hard", value: 0 },
+      { name: "Last 30 Days", value: 0 },
+      { name: "Last 90 Days", value: 0 },
+      { name: "Active Days (90D)", value: 0 },
     ]);
   });
 });
